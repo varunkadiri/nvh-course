@@ -3341,6 +3341,494 @@ set('Glossary', [{ q: 'Why learn terms precisely?', open: true, s: 'Test, CAE an
 }
 
 </script>
+<script>
+/* NVH course batch 10: more full "Why?" questions for Part 1 (car mechanics), Part 3 (trends and laws) and reference pages, so every chapter has at least three worked explanations, and missing parts filled in on existing ones. */
+function addBatch10() {
+const W = window.__WHY; if (!W) return;
+const E = (...l) => `<div class="eq">${l.join('<br>')}</div>`;
+const P = t => `<p>${t}</p>`;
+const add = (t, list) => { W[t] = (W[t] || []).concat(list); };
+const fill = (t, i, extra) => { const e = W[t] && W[t][i]; if (e && !Array.isArray(e)) Object.keys(extra).forEach(k => { if (!e[k]) e[k] = extra[k]; }); };
+
+/* ===== Part 1 ===== */
+add('The car as a system', [
+ { q: 'Why does an EV lose more range on the motorway than in town?', s: 'In town, regenerative braking recovers energy and speeds are low; on the motorway drag dominates and nothing is recovered.',
+   e: E('Energy per km = F<sub>drag</sub> + F<sub>roll</sub> (+ losses), &nbsp; F<sub>drag</sub> ∝ v²'), n: 'C<sub>d</sub>A 0.6 m²: drag force 178 N at 80 km/h, 400 N at 120 km/h: drag energy per km is 2.25 times higher.',
+   w: 'Range and thermal targets drive pack size and mass, which then sets ride, NVH and crash loads.', x: 'Power goes with v³, but energy per km goes with v² (force × distance).' },
+ { q: 'Why does vehicle mass matter for almost every attribute?', s: 'Mass enters inertia loads, rolling resistance, braking energy, crash energy and the natural frequencies of the body on its suspension.',
+   e: E('E<sub>crash</sub> = ½mv², &nbsp; F<sub>roll</sub> = C<sub>rr</sub>mg, &nbsp; f<sub>body</sub> ∝ 1/√m'), n: 'Adding a 450 kg pack to a 1500 kg car raises crash energy at 56 km/h from 181 kJ to 236 kJ (+30 %).',
+   w: 'Mass targets are tracked per system; in FV models check total mass and CG against the bill of materials before any NVH run.', x: 'Mass added high up raises the CG and changes roll and handling as well as modes.' }]);
+
+add('Internal combustion engine', [
+ { q: 'Why does combustion torque fluctuate so much even at steady speed?', s: 'Torque comes in pulses at each firing; between pulses the cylinders compress, which takes torque back.',
+   e: P('Gas pressure peaks just after top dead centre of each power stroke, giving a torque spike; the flywheel and driveline smooth it. The fluctuating part at firing order is the excitation for idle shake and driveline torsional vibration.') + E('T(t) = T<sub>mean</sub> + Σ T<sub>k</sub> cos(kω<sub>firing</sub>t + φ<sub>k</sub>)'),
+   n: 'A 1.5 L four-cylinder at idle may have mean torque around 10 N·m but a firing-order torque amplitude several times larger, which is why idle vibration exists even with no load.',
+   w: 'Firing torque spectra (from engine simulation or test) are applied at the powertrain CG in idle and lugging load cases.', x: 'Cylinder deactivation halves the firing frequency (order 1 for a four-cylinder), moving the excitation into body-mode range.' }]);
+fill('Internal combustion engine', 1, { e: E('η<sub>b</sub> = P<sub>out</sub>/(ṁ<sub>fuel</sub> × LHV)'), w: 'Hybrid strategies push the engine to higher loads where η<sub>b</sub> is best.' });
+
+add('Transmission and driveline', [
+ { q: 'Why does driveline torsional vibration cause shuffle and clunk?', s: 'The driveline is a long torsional spring between engine inertia and vehicle inertia; sudden torque changes excite its low first mode.',
+   e: E('f ≈ (1/2π)√(k<sub>t</sub>/J<sub>eq</sub>)'), n: 'Typical first driveline mode is about 2 to 10 Hz, felt as fore–aft "shuffle" after a tip-in.',
+   w: 'Torque shaping in the engine or motor controller damps it; in EVs this is done in software.', x: 'Backlash in gears adds a nonlinear clunk that linear models do not capture.' },
+ { q: 'Why does gear whine happen at mesh frequency?', s: 'Gear teeth do not transmit motion perfectly smoothly (transmission error); each tooth engagement gives a small pulse.',
+   e: E('f<sub>mesh</sub> = z × n/60'), n: '40-tooth gear at 3000 rpm: 2000 Hz, plus harmonics at 4000 and 6000 Hz.',
+   w: 'Gearbox housing modes near the mesh frequency radiate; check housing ERP and mount isolation at high frequency.', x: 'Whine level depends on load because transmission error changes with tooth deflection.' }]);
+
+add('Electric powertrain and battery', [
+ { q: 'Why does a motor have constant torque, then constant power?', s: 'Below base speed current (torque) is limited by the inverter; above it the battery voltage limits speed, so torque falls as 1/speed.',
+   e: E('P = Tω'), n: '310 N·m to 4600 rpm = 149 kW; at 9200 rpm the same power gives 155 N·m.', w: 'Motor torque curves set drive-away loads on mounts and the torque-reaction load case.', x: 'Peak ratings last seconds; continuous power is lower and limited by temperature.' },
+ { q: 'Why do EV motors produce high-pitched whine?', s: 'Electromagnetic forces repeat at multiples of the pole and slot count each revolution, giving high orders.',
+   e: E('f = k × p × n/60 (and slot-related orders)'), n: '4 pole pairs, order 48, at 12 000 rpm: 9.6 kHz.', w: 'Motor housing modes and e-axle mounts are checked for these orders.', x: 'Switching frequency of the inverter (several kHz) adds further tones.' }]);
+
+add('Suspension and steering', [
+ { q: 'Why does wheel hop sit near 10 to 15 Hz?', s: 'The unsprung mass bounces on the tyre stiffness.', e: E('f<sub>hop</sub> ≈ (1/2π)√((k<sub>t</sub> + k<sub>s</sub>)/m<sub>u</sub>)'),
+   n: 'm<sub>u</sub> = 40 kg, k<sub>t</sub> = 200 kN/m, k<sub>s</sub> = 23 kN/m: 11.9 Hz.', w: 'Powertrain mount modes are kept between body bounce and wheel hop where possible.', x: 'Heavier wheels and motors in the wheel raise unsprung mass and lower wheel hop, hurting ride and grip.' },
+ { q: 'Why are bushings soft in some directions and stiff in others?', s: 'Soft for NVH isolation (road impact, vertical), stiff for handling precision (lateral, toe control).',
+   n: 'A lower-arm bushing might be 3 to 5 times stiffer radially than axially.', w: 'Bushing rates and their frequency dependence are major inputs to road-noise and handling models.', x: 'Data-sheet static rates underestimate dynamic stiffness; use dynamic rates at the right preload.' }]);
+
+add('Brakes', [
+ { q: 'Why do brakes fade when hot?', s: 'Friction coefficient falls and pad gases form at high temperature.', e: E('Heat = ½mv² per stop'),
+   n: '1500 kg from 100 km/h: 579 kJ per stop, mostly into the front discs.', w: 'Disc thermal analysis and brake judder (thickness variation from uneven heating) checks.', x: 'EVs brake less with friction, so discs can corrode; manufacturers add periodic cleaning stops.' },
+ { q: 'Why does brake judder appear as a vibration at wheel speed?', s: 'Disc thickness variation makes brake torque vary once or twice per revolution.',
+   e: E('f = order × v/(2πR)'), n: '100 km/h, R = 0.31 m: wheel 14.3 Hz; second order 28.6 Hz.', w: 'Suspension and steering modes near these frequencies amplify judder.', x: 'Judder often grows over time as thickness variation develops.' }]);
+fill('Brakes', 0, { w: 'Brake balance and axle loads feed suspension and subframe load cases.', x: 'ABS and EBD actively control the split during real braking.' });
+
+add('Tyres and wheels', [
+ { q: 'Why does tyre pressure change ride and noise?', s: 'Pressure sets tyre vertical stiffness and contact patch size.',
+   e: E('k<sub>t</sub> rises roughly with pressure'), n: 'Raising pressure by 20 % raises tyre stiffness by roughly 10 to 20 %, raising wheel-hop frequency and harshness.', w: 'Tyre models for road noise must use the correct pressure and load.', x: 'Under-inflated tyres lower cavity and belt frequencies slightly and increase rolling resistance.' },
+ { q: 'Why does a tyre make noise even on smooth roads?', s: 'Tread blocks hitting and leaving the road, air pumping in grooves, and belt vibration all generate sound.',
+   e: E('f<sub>tread</sub> = v/pitch'), n: '100 km/h with 30 mm tread pitch: 926 Hz; pitch sequencing spreads this into a band.', w: 'Tyre selection and tread pattern are NVH decisions made with suppliers.', x: 'Same tyre on a different car can sound very different because of the body transfer functions.' }]);
+fill('Tyres and wheels', 0, { x: 'Linear range only holds for small slip angles (a few degrees).' });
+
+add('Body structure and crash safety', [
+ { q: 'Why are some body areas soft and others very stiff?', s: 'The front and rear crush zones absorb energy; the passenger cell must not deform.',
+   n: 'Ultra-high-strength steels above 1000 MPa are used in pillars, sills and roof rails; milder steels in crush rails that must fold progressively.',
+   w: 'The same structure carries NVH loads: crash-driven reinforcements raise body stiffness and modes.', x: 'Changes for crash (more mass) can lower NVH modes; check both.' },
+ { q: 'Why do spot-weld pitches matter for stiffness?', s: 'Wider spacing lets flanges open between welds, reducing joint stiffness.',
+   n: 'Going from 30 mm to 60 mm pitch can reduce local joint stiffness noticeably and lower global modes by a few per cent.', w: 'In FV models weld spacing and connection modelling (CWELD, ACM, RBE) directly affect modes and IPI.', x: 'Adhesive bonding adds continuous stiffness and damping between welds.' }]);
+fill('Body structure and crash safety', 0, { w: 'Crash and NVH share the body model; front rail stiffness affects both crash pulse and front-end modes.', x: 'Real pulses are not constant; peak deceleration is higher than the average.' });
+
+add('Electrical, electronics and software', [
+ { q: 'Why does a car need several voltage levels?', s: 'High voltage (400 or 800 V) for traction to keep current low; 12 V (or 48 V) for controllers, lights and accessories.',
+   e: E('I = P/V'), n: '3 kW on 12 V needs 250 A; on 48 V 63 A, allowing much thinner cables.', w: 'Wiring harness mass and routing are included in FV models as distributed mass.', x: 'High-voltage parts need orange cabling, isolation monitoring and crash disconnection.' },
+ { q: 'Why does software affect NVH?', s: 'Motor torque shaping, active noise control, AVAS and engine-sound enhancement are all software features.',
+   n: 'Active noise control can reduce low-frequency boom by around 5 to 10 dB at the ears.', w: 'NVH targets may be met by calibration rather than hardware, and can change by update.', x: 'Software fixes need robust validation across temperature, load and ageing.' }]);
+fill('Electrical, electronics and software', 0, { e: P('Domain and zonal architectures replace dozens of separate control units with a few central computers and zone controllers.'), n: 'Wiring harness mass can be reduced by several kilograms.', x: 'Central computers are heavier and need cooling and stiff mounts.' });
+
+add('HVAC and thermal management', [
+ { q: 'Why does the battery need cooling and heating?', s: 'Cells age fastest when hot and charge slowly when cold.', n: 'Fast charging may need a chiller removing 5 to 10 kW of heat.',
+   w: 'Pumps, chillers and fans are new NVH sources heard while parked or charging.', x: 'Cold-climate charging needs preheating; plan for the time and energy.' },
+ { q: 'Why is HVAC noise a common complaint?', s: 'Blower and airflow noise is broadband and close to the ears, and in quiet EVs nothing masks it.',
+   e: E('Fan noise ∝ (tip speed)⁵ to ⁶ roughly'), n: 'Running the blower at 80 % instead of 100 % speed can cut its noise by several dB.', w: 'Duct design and blower mounts are checked in NVH.', x: 'Compressor tones at their rotation orders transmit through refrigerant lines to the body.' }]);
+fill('HVAC and thermal management', 0, { x: 'COP falls in very cold weather; many heat pumps add resistive heating below about −10 °C.' });
+
+add('Lighting, interior and comfort systems', [
+ { q: 'Why are seats an NVH component?', s: 'Seats have their own modes (often 15 to 25 Hz fore–aft) and transmit floor vibration to the occupant.',
+   n: 'A seat fore–aft mode at 18 Hz near a 4-cylinder idle at 540 rpm (18 Hz) would amplify idle vibration.', w: 'Seat models (mass or modal) are included in trimmed-body and FV models; seat-track VTF is a standard target.', x: 'Occupant mass changes seat modes; test with dummies or mass.' },
+ { q: 'Why do interior trims rattle?', s: 'Gaps and contacts between parts let them hit each other under road vibration.',
+   n: 'Relative displacement above about 0.1 to 0.2 mm at a contact with low preload can produce audible rattle.', w: 'BSR (buzz, squeak, rattle) CAE checks relative motion at part interfaces under road random load.', x: 'Material pairs matter for squeak: some plastics stick and slip against each other.' }]);
+fill('Lighting, interior and comfort systems', 0, { e: P('Trim parts are mounted with clips and screws; each attachment acts as a spring, so trim panels have local modes that can be heard or felt.'), w: 'Trim mass is added to the trimmed body; heavy trims shift panel modes.', x: 'Interior trim temperature changes stiffness: test hot and cold.' });
+
+add('How a car is made', [
+ { q: 'Why is the body made from stamped sheet rather than cast or machined?', s: 'Stamping is fast and cheap at high volume and uses high-strength steels well.',
+   n: 'A press line can make a part every few seconds; a body has a few hundred stampings joined by several thousand spot welds.', w: 'Stamping thinning and work hardening can be mapped into crash and fatigue models.', x: 'Gigacasting is changing this for some underbody areas.' },
+ { q: 'Why does manufacturing variation matter for NVH?', s: 'Gaps, weld positions, sealant amounts and bushing rates vary car to car, which changes modes and noise.',
+   n: 'Car-to-car variation of interior noise of 2 to 3 dB is common.', w: 'Targets include a margin; robustness studies vary key parameters in CAE.', x: 'Testing one prototype is not enough to sign off a target.' }]);
+fill('How a car is made', 0, { w: 'Body-shop process (weld order, clamping) affects build accuracy and residual stress.', x: 'Line balance: the slowest station sets the takt that can really be achieved.' });
+
+add('Handling: tyres, cornering and understeer', [
+ { q: 'Why does an anti-roll bar change balance and not just roll?', s: 'It moves lateral load transfer to its axle, and tyres lose grip when load is shared unevenly.',
+   n: 'Stiffening the front bar shifts more load transfer to the front, raising front slip angles and adding understeer.', w: 'Bar rates and bushing stiffness come from your suspension model.', x: 'A very stiff bar also transmits one-sided road inputs across the car, hurting ride.' },
+ { q: 'Why does body torsional stiffness affect handling?', s: 'A flexible body twists under cornering, so the roll stiffness from the springs and bars is not fully transmitted between axles.',
+   n: 'A body much stiffer than the suspension roll stiffness (often 5 to 10 times) makes handling insensitive to body flex.', w: 'Torsional stiffness targets serve handling as well as NVH.', x: 'Open-top cars need extra reinforcement because they lose most torsional stiffness.' }]);
+fill('Handling: tyres, cornering and understeer', 0, { x: 'The linear model breaks down near the grip limit.' });
+
+add('Aerodynamics', [
+ { q: 'Why is the wake behind the car the main source of drag?', s: 'Low pressure in the separated wake pulls back on the rear surfaces (pressure drag).',
+   n: 'On many cars pressure drag is most of the total; skin friction is a smaller part.', w: 'Rear-end shape changes for drag also change wind-noise sources and rear lift.', x: 'A small spoiler can lower drag or raise it: test each change.' },
+ { q: 'Why do wheels contribute so much drag?', s: 'Rotating wheels and open arches create turbulent flow and wakes along the side and underbody.',
+   n: 'Wheels and arches cause roughly a quarter of drag on many cars; aero wheel covers can save a few per cent.', w: 'Wheel design also affects brake cooling and wheel-related NVH.', x: 'Very closed wheels may overheat brakes.' }]);
+fill('Aerodynamics', 0, { e: E('F<sub>D</sub> = ½ρC<sub>d</sub>Av²'), w: 'Range targets for EVs push C<sub>d</sub>A down; frontal area is set by package.', x: 'Compare drag area, not C<sub>d</sub> alone.' });
+
+add('Hybrid powertrain architectures', [
+ { q: 'Why can a power-split hybrid run without a gearbox?', s: 'A planetary gear lets the generator set engine speed independently of wheel speed: an electrical CVT.',
+   e: E('ω<sub>s</sub>Z<sub>s</sub> + ω<sub>r</sub>Z<sub>r</sub> = ω<sub>c</sub>(Z<sub>s</sub> + Z<sub>r</sub>)'), n: 'Sun 30, ring 78: with ring (wheels) at 3000 rpm and carrier (engine) at 2000 rpm, sun = [2000 × 108 − 3000 × 78]/30 = −600 rpm.', w: 'Engine speed not following road speed changes how orders cross body modes.', x: 'The "rubber band" feel (rpm rising before speed) is a sound-quality issue.' },
+ { q: 'Why do hybrids have engine start NVH problems?', s: 'Starting the engine while driving produces a torque pulse and shake at low rpm that the driver did not ask for.',
+   n: 'Engine start shake is typically felt in the 10 to 20 Hz range through mounts and seat.', w: 'Transient FV load case with start torque; mount tuning and start strategy.', x: 'Cold starts and low battery charge make starts more frequent.' }]);
+fill('Hybrid powertrain architectures', 0, { w: 'Regeneration also changes braking feel and brake-pad use.', x: 'Real recovery is limited by battery charge state and power limits.' });
+
+add('Steering systems', [
+ { q: 'Why does steering feel come from self-aligning torque?', s: 'Tyre lateral force acts behind the steering axis (trail), creating a torque that tries to straighten the wheels.',
+   e: E('M<sub>z</sub> = F<sub>y</sub> × (mechanical trail + pneumatic trail)'), n: 'F<sub>y</sub> = 2 kN with 30 mm total trail: 60 N·m at the kingpin.', w: 'EPS software shapes this into steering-wheel torque.', x: 'Pneumatic trail falls near the grip limit, so steering goes light just before the front slides.' },
+ { q: 'Why is steering-wheel shake common at 80 to 130 km/h?', s: 'Wheel rotation at 10 to 20 Hz excites suspension and steering-column modes.',
+   e: E('f = v/(2πR)'), n: '110 km/h, R = 0.31 m: 15.7 Hz.', w: 'Column first mode and suspension modes are tracked against wheel-rotation frequencies.', x: 'Small imbalance or runout is enough to excite a resonant column.' }]);
+fill('Steering systems', 0, { w: 'Steering geometry affects tyre scrub and wear.', x: 'Pure Ackermann is not ideal at high lateral acceleration.' });
+
+add('Fuels, combustion and exhaust after-treatment', [
+ { q: 'Why does ethanol need more fuel for the same air?', s: 'It already contains oxygen, so less air is needed per kg; stoichiometric AFR falls.',
+   e: E('AFR<sub>blend</sub> = w<sub>e</sub> × 9.0 + (1 − w<sub>e</sub>) × 14.7'), n: 'E20 (20.9 % by mass): AFR 13.5, so about 9 % more fuel mass for the same air.', w: 'Injectors and calibration are resized; combustion phasing changes combustion noise.', x: 'Cold start is harder because ethanol evaporates poorly.' },
+ { q: 'Why do particulate filters need regeneration?', s: 'Trapped soot builds up and raises back pressure; it must be burned off at high temperature.',
+   n: 'Diesel DPF regeneration needs roughly 550 to 600 °C; GPFs often regenerate passively in hot petrol exhaust.', w: 'Filters are heavy masses on the exhaust line; their position changes exhaust modes and hanger forces.', x: 'Short trips can prevent regeneration and clog filters.' }]);
+fill('Fuels, combustion and exhaust after-treatment', 0, { e: P('The catalyst oxidises CO and HC with available oxygen and reduces NOx with CO and H₂; both only happen together in a narrow band around λ = 1.'), w: 'Oxygen-sensor control oscillates λ around 1 continuously.', x: 'Rich or lean misfires damage the catalyst.' });
+
+add('Battery packs, cells and BMS', [
+ { q: 'Why do packs lose capacity over time?', s: 'Side reactions consume lithium and electrolyte; heat, high state of charge and fast charging speed this up.',
+   n: 'Many warranties guarantee about 70 % capacity after 8 years.', w: 'Thermal management design and charging strategy.', x: 'Leaving a pack at 100 % in heat ages it fastest.' },
+ { q: 'Why is cell-to-pack design lighter?', s: 'Removing module housings and end plates saves mass and space, so more cells fit.',
+   n: 'Pack-level energy density can rise from about 65 % to 75 to 85 % of cell-level.', w: 'The pack structure becomes more integrated, changing pack modes and body stiffness.', x: 'Harder to repair: modules cannot be swapped.' }]);
+fill('Battery packs, cells and BMS', 0, { w: 'Higher voltage changes insulation and component choices.', x: 'Cell voltage limits mean pack voltage drops as it discharges.' });
+
+add('Stress, strain, bending and buckling', [
+ { q: 'Why do holes and notches weaken parts more than the lost area suggests?', s: 'Stress concentrates at the edge of the hole.',
+   e: E('σ<sub>max</sub> = K<sub>t</sub> × σ<sub>nominal</sub>'), n: 'Circular hole in a wide plate: K<sub>t</sub> ≈ 3, so a 100 MPa nominal stress peaks at 300 MPa.', w: 'FE stress peaks at weld toes and holes; use mesh refinement or fatigue notch factors.', x: 'Very fine meshes at sharp corners show unbounded peaks (singularities).' }]);
+fill('Stress, strain, bending and buckling', 0, { w: 'Bracket sizing and quick checks before FE.', x: 'Beam theory assumes plane sections remain plane: not valid near loads and joints.' });
+fill('Stress, strain, bending and buckling', 1, { n: 'Pinned steel strut, I = 1 × 10⁻⁹ m⁴, L = 0.5 m: P<sub>cr</sub> = π² × 210e9 × 1e-9/0.25 = 8.3 kN.', w: 'Thin-walled members also buckle locally (panel buckling) before Euler buckling.', x: 'Imperfections lower the real load below the ideal value.' });
+
+add('Fatigue and durability', [
+ { q: 'Why does mean stress matter?', s: 'Tensile mean stress opens cracks and shortens life.', e: E('σ<sub>a</sub>/S<sub>e</sub> + σ<sub>m</sub>/S<sub>u</sub> = 1 (Goodman)'),
+   n: 'S<sub>e</sub> = 200 MPa, S<sub>u</sub> = 500 MPa, mean 150 MPa: allowable amplitude 140 MPa.', w: 'Durability CAE uses mean-stress correction with road-load data.', x: 'Compressive residual stress (from shot peening) improves life.' },
+ { q: 'Why do welds fail first?', s: 'Weld toes are sharp notches with residual stress and altered material.', n: 'Spot-weld fatigue is assessed with structural-stress methods rather than raw FE stress.', w: 'Durability analysis of welds in FV models.', x: 'Weld fatigue strength barely improves with higher-strength steel.' }]);
+fill('Fatigue and durability', 0, { w: 'Road-load data, FE stresses and S-N curves combined into damage.', x: 'Miner\'s rule ignores load sequence effects.' });
+
+add('Stress transformation and Mohr\'s circle', [
+ { q: 'Why use von Mises for ductile metals?', s: 'Ductile metals yield when distortion energy reaches its value in a tension test.',
+   e: E('σ<sub>vm</sub> = √(σ₁² − σ₁σ₂ + σ₂²)'), n: 'σ₁ = 54.6, σ₂ = −84.6 MPa: σ<sub>vm</sub> = 121 MPa.', w: 'Shell results are post-processed to von Mises for strength and principal stress for fatigue.', x: 'Brittle materials (cast iron, glass) fail by maximum principal stress instead.' },
+ { q: 'Why rotate by 2θ on the circle?', s: 'The transformation equations use 2θ, so a 90° rotation of the element goes half way round the circle.', e: E('σ<sub>x′</sub> = σ<sub>avg</sub> + ((σ<sub>x</sub> − σ<sub>y</sub>)/2) cos 2θ + τ<sub>xy</sub> sin 2θ'), n: 'Principal planes are 90° apart on the element (180° on the circle); maximum shear planes are 45° from them (90° on the circle).', w: 'Weld-line stresses come from rotating element stress to the weld direction.', x: 'Sign conventions for τ on the circle differ between books; Hibbeler plots τ positive downward.' }]);
+fill('Stress transformation and Mohr\'s circle', 0, { e: E('σ<sub>1,2</sub> = σ<sub>avg</sub> ± √(((σ<sub>x</sub> − σ<sub>y</sub>)/2)² + τ<sub>xy</sub>²)'), w: 'Principal stress plots in post-processing.', x: 'Element stress output is in element coordinates unless you request material or global.' });
+
+/* ===== Part 3 ===== */
+add('EV NVH and sound', [
+ { q: 'Why is an EV not quieter overall than a good petrol car?', s: 'Removing engine noise reveals road, wind, motor and auxiliary noise that it used to mask.', n: 'Interior levels at 100 km/h are often similar; at idle and low speed EVs are much quieter.', w: 'NVH effort shifts to road noise (NTFs, bushings) and high-frequency tones.', x: 'Heavier EVs increase tyre loads and road noise.' },
+ { q: 'Why do EVs need AVAS?', s: 'At low speed they are too quiet for pedestrians to hear.', n: 'UN R138 requires sound up to about 20 km/h and when reversing.', w: 'AVAS speakers and their mounting are part of the vehicle design.', x: 'Sound must meet minimum levels and frequency content in the test.' }]);
+fill('EV NVH and sound', 0, { w: 'Motor order maps and housing modes in e-axle NVH.', x: 'Inverter switching tones depend on control strategy.' });
+
+add('Industry trends shaping cars and CAE', [
+ { q: 'Why are platforms shared across many models?', s: 'Sharing structure, electronics and parts spreads development cost.', w: 'One body model may serve many variants: modular FV models with variant switches.', x: 'Shared platforms limit how far each variant can be tuned.' },
+ { q: 'Why does virtual validation need correlated models?', s: 'A simulation can only replace a test if its accuracy is proven against test on earlier programmes.', n: 'Body mode errors within a few per cent and MAC above about 0.9 are typical correlation goals.', w: 'Test–FE correlation is the base of simulation-led development.', x: 'Correlation done once does not carry over if modelling practice changes.' }]);
+fill('Industry trends shaping cars and CAE', 0, { n: 'Programmes that took 4 to 5 years are moving towards 3 years or less.', w: 'More load cases are signed off in CAE.', x: 'Fewer prototypes means fewer chances to find problems late.' });
+
+add('The electric transition in numbers (world and India)', [
+ { q: 'Why is India\'s EV market led by two- and three-wheelers?', s: 'They are cheaper, used for short trips, and had stronger incentives and running-cost benefits.', n: 'In FY2026, electric two-wheelers were 57 % of 2.45 million EVs sold.', w: 'Expect more EV passenger-car programmes as model choice grows.', x: 'Penetration numbers differ by segment; quote which one.' },
+ { q: 'Why do fuel prices change EV sales quickly?', s: 'Running-cost savings become larger and more visible.', w: 'Market shifts can change programme priorities between ICE, hybrid and EV.', x: 'Short-term spikes and long-term trends are different.' }]);
+fill('The electric transition in numbers (world and India)', 0, { n: 'IEA expected about 23 million electric cars in 2026, close to 30 % of sales.', x: 'Forecasts are revised often; check the latest edition.' });
+
+add('Batteries and charging: sodium-ion, solid-state, megawatt charging', [
+ { q: 'Why can sodium-ion help cheaper EVs?', s: 'Sodium is abundant and cheap, and cells work well in cold weather; energy density is close to LFP.', n: 'First car cells reach about 175 Wh/kg.', w: 'Heavier packs for the same range affect vehicle mass targets.', x: 'Range-focused cars still need lithium chemistries.' },
+ { q: 'Why does megawatt charging need 1000 V?', s: 'At 1 MW, 400 V would need 2500 A; 1000 V needs 1000 A.', e: E('I = P/V'), w: 'High-voltage components, cooling and busbars must be sized for this.', x: 'Grid connection often needs on-site storage to deliver such peaks.' }]);
+fill('Batteries and charging: sodium-ion, solid-state, megawatt charging', 0, { e: E('t ≈ ΔSoC × E / P<sub>avg</sub>'), w: 'Charging cooling demand drives chiller and pump noise.', x: 'Peak power is reached only in a narrow state-of-charge window.' });
+
+add('Software-defined vehicles, zonal E/E and cybersecurity', [
+ { q: 'Why does zonal architecture save wiring?', s: 'Devices connect to the nearest zone controller instead of running long wires to many separate controllers.', n: 'Harness length and mass can drop by a significant share.', w: 'Harness mass distribution changes in FV models.', x: 'Central computers need redundancy for safety-critical functions.' },
+ { q: 'Why is a CSMS required, not just secure software?', s: 'Regulation asks for a management system covering the whole life: risk analysis, monitoring and response.', w: 'Suppliers must show their parts meet the OEM\'s process.', x: 'A car approved once must stay protected for years after sale.' }]);
+fill('Software-defined vehicles, zonal E/E and cybersecurity', 0, { e: P('Software updates change behaviour that was type-approved, so the process must be traceable and protected against tampering.'), w: 'NVH features (torque shaping, ANC) can be changed by update.', x: 'An update can change NVH; re-check after updates.' });
+
+add('Driver assistance, automated driving and Euro NCAP 2026', [
+ { q: 'Why does TTC drive AEB design?', s: 'Time to collision says how long remains to act; warnings and braking trigger at set TTC values.', e: E('TTC = gap / closing speed'), n: '30 m at 60 km/h: 1.8 s.', w: 'Sensor mounts must be stable so object distance is accurate.', x: 'False triggers are penalised in Euro NCAP 2026.' },
+ { q: 'Why does Euro NCAP now score in four stages?', s: 'To reward safety before, during and after a crash separately: safe driving, avoidance, protection and post-crash.', w: 'More occupant sizes and virtual tests in crash protection.', x: 'Each stage has a minimum for each star level.' }]);
+fill('Driver assistance, automated driving and Euro NCAP 2026', 0, { w: 'Brake system response time and tyre grip limits AEB performance.', x: 'Wet roads lower available deceleration to about 5 to 6 m/s².' });
+
+add('Gigacasting and new body construction', [
+ { q: 'Why do castings need different crash modelling?', s: 'Cast aluminium has lower and variable ductility; failure must be predicted with local properties.', w: 'Map casting simulation results into crash models.', x: 'Repair after crash may need replacing a whole casting.' },
+ { q: 'Why can a casting improve NVH?', s: 'Fewer joints mean fewer compliant connections, raising local stiffness.', n: 'A single rear casting can replace dozens of parts and many welds.', w: 'Attachment stiffness at suspension mounts on castings is usually high.', x: 'Castings have low damping: add damping treatments where panels radiate.' }]);
+fill('Gigacasting and new body construction', 0, { w: 'Mould flow and solidification simulation.', x: 'Clamp force also depends on intensification pressure profile.' });
+
+add('Simulation-led development and AI in CAE', [
+ { q: 'Why validate a surrogate on unseen data?', s: 'A model can fit its training data perfectly and still predict new designs badly.', w: 'Hold back about 20 % of runs; flag designs outside the training range.', x: 'Never extrapolate a surrogate far from its data.' },
+ { q: 'Why is consistent modelling the real asset?', s: 'AI and DOE need many comparable runs; inconsistent meshing or connections add noise that hides the real trends.', w: 'Automation of meshing and connections improves consistency.', x: 'Changing modelling rules mid-programme breaks comparisons.' }]);
+fill('Simulation-led development and AI in CAE', 0, { e: E('Runs (full factorial) = Lⁿ'), w: 'Use surrogates for quick what-ifs, FE for sign-off.', x: 'Physics-informed models need careful checking.' });
+
+add('India: ethanol blends, flex fuel and policy', [
+ { q: 'Why does India push ethanol blending?', s: 'To cut oil imports, support farmers and reduce emissions.', n: 'E20 was reached in 2025-26, five years ahead of the original target.', w: 'Engines and fuel systems validated for higher blends.', x: 'Older vehicles may not be designed for E20 or higher.' },
+ { q: 'Why are flex-fuel cars more expensive?', s: 'Fuel systems need ethanol-compatible materials, sensors to detect the blend and wider calibration.', n: 'Estimated ₹17,000 to 25,000 extra per four-wheeler.', w: 'Component durability tests with high blends.', x: 'E85/E100 standards were still at draft stage in 2026.' }]);
+fill('India: ethanol blends, flex fuel and policy', 0, { e: E('Energy per litre ∝ ρ<sub>blend</sub> × LHV<sub>blend</sub>'), w: 'Calibration changes combustion noise and idle quality.', x: 'Mileage loss depends on engine optimisation.' });
+
+add('Noise regulations: pass-by and AVAS', [
+ { q: 'Why is pass-by noise measured during acceleration?', s: 'Urban driving includes acceleration, when powertrain and tyre noise are high.', n: 'R51.03 phase 3 limits for M1 cars are 68 to 72 dB(A) depending on category.', w: 'Exterior noise simulation and test track checks.', x: 'Tyre noise often dominates for EVs in the test.' },
+ { q: 'Why does tyre noise matter for pass-by?', s: 'At test speeds of around 50 km/h, tyre–road noise is a large part of total exterior noise.', w: 'Tyre selection affects certification.', x: 'Test track surface is specified (ISO 10844).' }]);
+fill('Noise regulations: pass-by and AVAS', 0, { n: 'PMR = 100 kW/t: a<sub>urban</sub> = 0.63 × 2 − 0.09 = 1.17 m/s².', w: 'Gear selection in the test is set by these accelerations.', x: 'Check which phase limits apply to the registration date.' });
+
+add('Emissions, efficiency and safety rules', [
+ { q: 'Why do CO₂ rules affect vehicle mass and NVH?', s: 'Lighter cars use less energy, so engineers thin panels and remove mass, which lowers modes and damping.', w: 'Lightweighting must be balanced against NVH targets.', x: 'Thin panels may need beads or damping to recover NVH.' },
+ { q: 'Why does Euro 7 regulate brakes and tyres?', s: 'Non-exhaust particles (brake and tyre wear) are a large share of traffic particulates, especially for EVs.', n: 'Brake particle limits: 3 mg/km for BEVs, 7 mg/km for others.', w: 'Brake material and regen strategy.', x: 'Lower-dust pads can change brake noise behaviour.' }]);
+fill('Emissions, efficiency and safety rules', 0, { n: 'India CAFE III runs from April 2027 to March 2032.', w: 'Compliance strategy decides the mix of EV, hybrid and ICE.', x: 'Super-credits and multipliers change the effective target.' });
+
+/* ===== Reference and practice ===== */
+add('Formula sheet', [{ q: 'Why check units on every formula?', s: 'Most NVH errors come from mixed units (mm vs m, Hz vs rad/s, peak vs RMS).', n: 'Using f in Hz where ω is needed gives a factor of 2π (6.28) error; mm instead of m in stiffness gives 1000.', x: 'In FE, a consistent unit set (for example t, mm, s, N) must be used throughout.' }]);
+add('Glossary', [{ q: 'Which terms are most often confused?', s: 'Receptance, mobility and inertance; peak and RMS; NTF and VTF; mode and order; damping ratio and loss factor.', e: E('η = 2ζ, &nbsp; mobility = iω × receptance, &nbsp; inertance = −ω² × receptance') }]);
+add('Quick drills', [{ q: 'How should I approach each drill?', s: 'Write the formula, convert units to SI, estimate the answer\'s size, then calculate.', x: 'Check whether frequency is in Hz or rad/s before squaring.' }]);
+add('Multi-step problems', [{ q: 'Why do small errors grow in multi-step problems?', s: 'Each step multiplies the previous result, so a 10 % error early can become 20 to 30 % at the end.', x: 'Keep extra significant figures until the final step.' }]);
+}
+
+</script>
+<script>
+/* NVH course batch 11: more full "Why?" questions for Part 2 (NVH and CAE) so every chapter has at least three worked explanations, and missing parts filled in. */
+function addBatch11() {
+const W = window.__WHY; if (!W) return;
+const E = (...l) => `<div class="eq">${l.join('<br>')}</div>`;
+const P = t => `<p>${t}</p>`;
+const add = (t, list) => { W[t] = (W[t] || []).concat(list); };
+const fill = (t, i, extra) => { const e = W[t] && W[t][i]; if (e && !Array.isArray(e)) Object.keys(extra).forEach(k => { if (!e[k]) e[k] = extra[k]; }); };
+
+/* ===== Foundations ===== */
+add('What is vibration?', [{ q: 'Why do we separate noise, vibration and harshness?', s: 'They reach people by different paths and are judged differently: noise by ear (airborne), vibration by touch (structure), harshness as a short, unpleasant transient.',
+  n: 'Noise: roughly 20 Hz to 10 kHz, measured in dB(A). Vibration: roughly 0.5 to 200 Hz at seat, floor, steering wheel, in m/s². Harshness: impacts like expansion joints, judged by peak and decay.',
+  w: 'Targets are set separately: interior noise at the ears, VTF at steering wheel and seat, impact metrics on a cleat test.', x: 'Some problems are both: low-frequency boom is felt as pressure on the ears and through the seat.' }]);
+add('Spring, mass, damper, DOF', [{ q: 'Why can a whole car be a "single DOF" in some analyses?', s: 'If only one motion matters in a frequency range, everything else can be lumped.',
+  e: P('For body bounce at 1 to 2 Hz the body acts as a rigid mass on the suspension springs; its own bending modes (25 Hz and up) are far away and do not take part.'), n: 'Sprung mass 400 kg per corner on 23 kN/m: f = (1/2π)√(23 000/400) = 1.21 Hz.',
+  w: 'Quarter-car and half-car models for ride; full FE only when body flexibility matters.', x: 'The lumped model fails once the excitation reaches the next mode up.' }]);
+fill('Harmonic motion', 0, { n: 'A tap giving 30 mm/s on a 20 Hz mode: x = (0.03/125.7) sin ωt = 0.24 mm sin ωt.', x: 'Test software may report phase relative to a reference channel, not to t = 0.' });
+fill('Harmonic motion', 1, { n: 'Panel at 50 Hz, 0.5 mm amplitude: velocity 0.157 m/s, acceleration 49 m/s². At 200 Hz with the same velocity, displacement is only 0.125 mm.', x: 'Phase between two points shows whether they move together (0°) or against each other (180°).' });
+
+add('Free vibration and damping', [{ q: 'Why is critical damping the dividing line?', s: 'At ζ = 1 the characteristic roots become real and equal; below it the system oscillates, above it it creeps back.',
+  e: E('s = −ζω<sub>n</sub> ± ω<sub>n</sub>√(ζ² − 1)'), n: 'Door closing damper tuned near ζ = 1 returns fastest without bouncing; suspension at ζ = 0.3 allows a small overshoot for comfort.',
+  w: 'Structural modes are always far below critical (ζ of 0.1 to 5 %).', x: 'Over-damping (ζ &gt; 1) is slower than critical, not better.' }]);
+
+add('Measuring damping', [
+ { q: 'Why does the half-power bandwidth give damping?', s: 'The FRF peak width at 1/√2 of the maximum (−3 dB) is proportional to damping.',
+   e: E('ζ ≈ (f₂ − f₁)/(2f<sub>n</sub>), &nbsp; η ≈ (f₂ − f₁)/f<sub>n</sub>'), n: 'Peak at 40 Hz, −3 dB points at 39.2 and 40.8 Hz: ζ = 1.6/80 = 2 %.',
+   w: 'Modal test results and FE damping tables.', x: 'Frequency resolution must be much finer than the bandwidth, or the peak is clipped and damping overestimated.' },
+ { q: 'Why does measured damping depend on amplitude?', s: 'Joint friction and rubber behave nonlinearly: more slip at higher amplitude gives more damping.',
+   n: 'A bolted bracket may show ζ = 0.5 % at low amplitude and 1.5 % at high amplitude.', w: 'Use damping measured at realistic operating levels.', x: 'Hammer tests at low force may underestimate damping in service.' }]);
+
+add('Forced vibration (undamped)', [
+ { q: 'Why does the undamped resonance grow without limit?', s: 'At exactly ω = ω<sub>n</sub> each cycle adds energy and nothing removes it.',
+   e: E('u = (U₀/2) ω<sub>n</sub>t sin ω<sub>n</sub>t'), n: 'After 10 cycles the amplitude is π × 10 ≈ 31 times the static deflection.', w: 'Real structures always have damping; run-ups pass through resonance before it can build fully.', x: 'Very lightly damped parts at a steady excitation (idle) can still reach large amplitudes.' },
+ { q: 'Why is r = 1 never exactly reached in practice?', s: 'Excitation frequencies vary slightly and real damping limits the peak, but being within a few per cent is enough to cause problems.',
+   n: 'r = 0.97 undamped: 1/(1 − 0.94) = 16.9 times static.', w: 'Separation margins between modes and excitations.', x: 'Temperature and preload shift both mount stiffness and modes.' }]);
+
+fill('Damped forced vibration', 0, { e: E('k X − mω<sub>n</sub>²X = 0, &nbsp; F = cω<sub>n</sub>X'), n: 'Any damping: at r = 1, φ = 90°; at r = 0.9 with ζ = 0.02, φ = 10.7°.', x: 'Test phase also includes sensor and filter phase shifts; compare relative phases.' });
+fill('Damped forced vibration', 1, { e: E('D<sub>s</sub> = 1/√[(1 − r²)² + (2ζr)²]'), x: 'Peak position also shifts slightly below ω<sub>n</sub> for displacement response.' });
+fill('Damped forced vibration', 2, { e: P('Peak height ∝ 1/ζ; doubling damping halves the peak (−6 dB).'), w: 'Update damping tables from test before judging levels.' });
+
+add('Isolation and base motion', [
+ { q: 'Why does the body follow the road at low frequency?', s: 'Well below the suspension frequency the spring is effectively rigid, so the body moves with the road.',
+   e: E('TR → 1 as r → 0'), n: 'Long road waves at 0.3 Hz pass straight through to the body.', w: 'Ride models look at body bounce near 1 Hz and isolation above about 2 Hz.', x: 'That is why large undulations are felt even in luxury cars.' },
+ { q: 'Why is relative motion important for clearances?', s: 'The spring must stretch by the difference between base and mass motion, which peaks near resonance.',
+   e: E('W/Z = r²/√[(1 − r²)² + (2ζr)²]'), n: 'ζ = 0.3, r = 1: W/Z = 1.67; a 20 mm road input gives 33 mm suspension travel.', w: 'Suspension travel and bump-stop contact checks.', x: 'Bump-stop contact makes the system nonlinear.' }]);
+
+add('Worked book examples', [
+ { q: 'Why does the transient die out in Example 4.2?', s: 'With 20 % damping the free part decays as e<sup>−ζω<sub>n</sub>t</sup> = e<sup>−4t</sup>.', n: 'After 1 s: e<sup>−4</sup> = 1.8 % of its start.', w: 'Steady-state SOL 111 results assume the transient has gone.', x: 'Lightly damped panels take seconds to settle.' },
+ { q: 'Why convert weight to mass with g = 386 in/s²?', s: 'In US units, weight in lb must be divided by g in in/s² to get mass in lb·s²/in.', n: '38.6 lb / 386 = 0.1 lb·s²/in; with k = 40 lb/in: ω<sub>n</sub> = √400 = 20 rad/s.', x: 'Mixing unit systems is the most common source of factor-of-1000 or 386 errors.' }]);
+fill('Worked book examples', 0, { w: 'Run-up and start-up transients.' , x: 'Damping removes most of this overshoot.' });
+
+/* ===== MDOF ===== */
+add('Two-DOF modes', [{ q: 'Why do coupled modes appear when two subsystems have close frequencies?', s: 'Close frequencies let even weak coupling mix the two motions into in-phase and out-of-phase modes.',
+  n: 'Two 10 Hz systems coupled weakly give modes at, for example, 9.8 and 10.3 Hz, each involving both.', w: 'Powertrain and body modes, or seat and floor, can couple like this.', x: 'Separating subsystem frequencies reduces coupling and unexpected responses.' }]);
+add('Vibration absorber', [
+ { q: 'Why are absorbers usually damped in cars?', s: 'Excitation frequency varies (rpm, speed); damping flattens the two new peaks at the cost of perfect cancellation.',
+   n: 'Optimal tuning (Den Hartog) for μ = 0.05: frequency ratio 1/(1 + μ) = 0.952, damping ζ ≈ √(3μ/(8(1 + μ)³)) = 0.127.', w: 'Rubber-mounted mass dampers on columns and subframes.', x: 'Rubber stiffness changes with temperature, detuning the absorber.' },
+ { q: 'Why must the absorber mass be a meaningful fraction?', s: 'A larger mass ratio widens the useful band and lowers absorber stroke.', n: 'μ = 0.2 gives new modes at 0.80 and 1.25; μ = 0.05 gives 0.89 and 1.12.', x: 'Too small a mass needs large stroke and may hit stops.' }]);
+add('Mode superposition and FRF', [{ q: 'Why does a residual term matter near the top of the range?', s: 'Modes above the range still add static flexibility at the response point.',
+  e: E('H<sub>ij</sub> ≈ Σ<sub>kept</sub> + R<sub>ij</sub>(upper residual)'), n: 'At a driving point the upper residual can change the anti-resonance frequency by several per cent.', w: 'Residual vectors in SOL 111.', x: 'Without them, NTF and IPI curves are wrong between peaks.' }]);
+fill('Mode superposition and FRF', 0, { n: 'Two modes, each at 0.01 m/N static, add to 0.02 m/N at low frequency.', x: 'Only valid for linear systems with proportional or modal damping.' });
+
+/* ===== Continuous, signals, testing ===== */
+add('Beams and plates', [
+ { q: 'Why do panel frequencies rise with thickness but fall with size squared?', s: 'Bending stiffness ∝ h³, mass ∝ h, so frequency ∝ h; span enters as 1/L².',
+   e: E('f<sub>11</sub> = (π/2)(1/a² + 1/b²)√(D/ρh)'), n: '0.45 × 0.35 m steel panel, 0.8 mm: 25.8 Hz; 1.0 mm: 32.2 Hz; halving both spans: 103 Hz.', w: 'Roof bows and floor cross-members split panels into smaller spans.', x: 'Curvature raises frequency much more than flat-plate theory predicts.' },
+ { q: 'Why do boundary conditions change frequencies so much?', s: 'They set how many half-waves fit and how much the edges can rotate.', n: 'First beam mode: cantilever λL = 1.875, pinned-pinned π, clamped-clamped 4.730 — a frequency ratio of 1 : 2.8 : 6.4.', w: 'Joint modelling decides effective boundary conditions in FE.', x: 'Real joints are between pinned and clamped.' }]);
+
+add('Signal processing: FFT, windows, PSD', [{ q: 'Why does leakage spread a pure tone?', s: 'If a whole number of cycles does not fit in the record, the FFT sees a jump at the ends and spreads energy into nearby bins.',
+  n: 'A 101.25 Hz tone with Δf = 2.5 Hz falls between bins: rectangular window can underestimate it by up to 3.9 dB; Hann by up to 1.4 dB.', w: 'Use Hann for operating data, force/exponential windows for hammer tests.', x: 'Windows cannot fix aliasing; only the analogue filter can.' }]);
+fill('Signal processing: FFT, windows, PSD', 0, { w: 'Set block size from required resolution, then averages from required accuracy.' });
+
+add('FRF estimation: H1, H2, coherence', [
+ { q: 'Why average several hits or blocks?', s: 'Noise is random and averages out; the FRF is repeatable and stays.', e: E('Random error ∝ 1/√N'), n: '5 averages cut random error to 45 %; 20 averages to 22 %.', w: 'Hammer tests typically use 3 to 10 hits; shaker random tests 50 or more averages.', x: 'Averaging does not remove bias errors (leakage, mass loading).' },
+ { q: 'Why does coherence drop at anti-resonances?', s: 'The response is tiny there, so noise becomes a large share of the signal.', w: 'Low coherence only at anti-resonances is usually acceptable.', x: 'Low coherence at resonances means a real measurement problem.' }]);
+fill('FRF estimation: H1, H2, coherence', 0, { x: 'Use H1 for most hammer tests; H2 for shaker tests at resonances.' });
+
+add('Modal testing and parameter extraction', [
+ { q: 'Why do roving hammer and roving accelerometer give the same result?', s: 'For linear structures FRFs are reciprocal: H<sub>ij</sub> = H<sub>ji</sub>.', w: 'Reciprocity is also used for NTF measurement with a volume source at the ear.', x: 'Reciprocity fails if the structure is nonlinear or the sensor mass changes with position.' },
+ { q: 'Why can one reference miss some modes?', s: 'If the reference point is on a node of a mode, that mode is not excited or measured there.', n: 'Body tests often use 2 to 4 references (vertical, lateral, fore–aft) to catch all global modes.', w: 'Multi-reference (poly-reference) testing for full bodies.', x: 'Repeated or close modes need several references to separate.' }]);
+fill('Modal testing and parameter extraction', 0, { n: 'The circle diameter equals the modal constant divided by the damping term.', x: 'Close modes distort circles; use multi-mode fitting.' });
+
+add('Random vibration and road input', [
+ { q: 'Why does a rough road give 3σ peaks?', s: 'Road response is close to Gaussian, where 99.73 % of values lie within ±3σ.', n: 'RMS 1.0 m/s² → peaks about 3 m/s² occur 0.27 % of the time.', w: 'Design and clearance checks often use 3σ.', x: 'Potholes are transients, not Gaussian; treat them separately.' },
+ { q: 'Why do front and rear road inputs differ?', s: 'The rear wheels meet the same road a delay later, L/v.', e: E('τ = L/v'), n: 'Wheelbase 2.7 m at 72 km/h: τ = 0.135 s; inputs cancel or add at frequencies related to 1/τ.', w: 'FV road-noise models apply correlated inputs with time delay.', x: 'Left and right tracks are only partly correlated.' }]);
+fill('Random vibration and road input', 0, { x: 'PSD units differ: (m/s²)²/Hz or g²/Hz; convert before comparing.' });
+
+/* ===== CAE modal ===== */
+add('FE normal modes (SOL 103) and correlation', [
+ { q: 'Why are FE frequencies often slightly too high?', s: 'Coarse meshes and rigid connections constrain deformation, making the model stiffer.', n: 'A typical uncorrelated body model may be 3 to 8 % high in global modes.', w: 'Check weld and adhesive modelling, mass of trim and fluids.', x: 'Missing mass (fluids, wiring, sealer) also raises FE frequencies.' },
+ { q: 'Why check a free-free run before anything else?', s: 'Six zero-frequency modes prove the model is one connected body without singularities.', n: 'Twelve near-zero modes = one completely free part (6 + 6); seven to eleven = parts free in only some directions (a missing bolt or a single-point joint acting as a hinge). Animate the extra modes to find them.', w: 'Every model release.', x: 'Near-zero but not zero (e.g. 0.5 Hz) can mean soft springs where rigid links are expected.' }]);
+fill('FE normal modes (SOL 103) and correlation', 0, { n: 'MAC 0.95 and frequency within 3 %: good pair. MAC 0.6: shape mismatch, check model.', x: 'MAC needs matching node positions and directions.' });
+
+add('Damping in FE models', [
+ { q: 'Why use modal damping tables for FV NVH?', s: 'They are simple, keep modal equations uncoupled, and can follow measured damping against frequency.', n: 'Typical table: 2 % up to 50 Hz, 3 % to 150 Hz, 4 % above for a trimmed body.', w: 'SDAMPING with TABDMP1 in SOL 111.', x: 'Modal damping only works in modal solutions, not direct.' },
+ { q: 'Why does Rayleigh damping match only two frequencies?', s: 'ζ(ω) = α/(2ω) + βω/2 has two parameters.', n: 'Matching ζ = 2 % at 10 and 100 Hz gives about 1.2 % at 40 Hz and over 2 % above 100 Hz.', w: 'Used in transient and explicit analyses.', x: 'Over-damps high frequencies in crash or impact models.' }]);
+fill('Damping in FE models', 0, { e: E('k(1 + iη) ≡ viscous with η = 2ζ at resonance') });
+
+add('Modal frequency response and truncation', [
+ { q: 'Why is modal FRF output smooth between frequencies I asked for?', s: 'It is not: the solver only computes at the frequencies you list; peaks between them are missed.',
+   n: 'A peak with ζ = 1 % at 100 Hz has half-power bandwidth 2 Hz; a 2 Hz step can miss most of it.', w: 'Cluster frequencies around modes (FREQ4) or use fine steps.', x: 'Coarse steps make peaks look lower and wrongly placed.' },
+ { q: 'Why can direct frequency response be better for some cases?', s: 'It handles frequency-dependent and non-proportional damping (bushings, trims) exactly.', w: 'Small models or bushing studies.', x: 'Much slower for large models.' }]);
+fill('Modal frequency response and truncation', 0, { x: 'Truncation errors show mostly at driving points and anti-resonances.' });
+
+add('Attachment stiffness, mobility and NTF', [
+ { q: 'Why is NTF often quoted in dB?', s: 'It spans orders of magnitude over frequency; dB makes targets and comparisons easier.', e: E('NTF<sub>dB</sub> = 20 log₁₀[(p/F)/(20 µPa/N)]'), n: '0.01 Pa/N = 54 dB re 20 µPa/N.', w: 'NTF targets per attachment (for example 55 to 60 dB re 20 µPa/N in key bands, OEM-specific).', x: 'State the reference; some use 1 Pa/N.' },
+ { q: 'Why does the mass line appear in IPI plots?', s: 'Above local modes the attachment behaves like a mass, so inertance is constant (1/m).', n: 'Inertance 0.1 (m/s²)/N ↔ 10 kg effective mass.', w: 'IPI targets are drawn as stiffness lines; checking against the mass line shows when local modes dominate.', x: 'Local bracket modes cause dips in dynamic stiffness.' }]);
+fill('Attachment stiffness, mobility and NTF', 0, { x: 'Use the same direction (X, Y or Z) as the mount\'s main stiffness.' });
+
+add('How the solver finds modes: inverse iteration to Lanczos', [
+ { q: 'Why is the first Rayleigh-quotient estimate so good?', s: 'The error in frequency is second order in the shape error.', n: 'Example 15.1: first estimate 0.588 vs exact 0.586 (0.4 %).', w: 'Quick hand checks of FE modes from static deflection shapes.', x: 'Rayleigh quotients are always above the true lowest eigenvalue.' },
+ { q: 'Why does run time depend on the frequency range more than mode count?', s: 'Each shift needs a matrix factorisation, the expensive step; wider ranges need more shifts.', w: 'Request only the range needed (plus truncation margin).', x: 'Very dense mode regions need more Lanczos blocks.' }]);
+fill('How the solver finds modes: inverse iteration to Lanczos', 0, { n: 'For two shifts with 120 and 155 negative pivots, exactly 35 modes lie between them.' });
+
+add('Component-mode synthesis and superelements (Craig–Bampton)', [
+ { q: 'Why are reduced frequencies always higher?', s: 'Reduction constrains the structure to fewer shapes, so it acts stiffer (Rayleigh–Ritz).', n: 'With 2 fixed-interface modes per component, error on mode 1 is often below 1 %.', w: 'Check superelement accuracy against the full model.', x: 'Keep modes to 1.5 to 2 times the top frequency.' },
+ { q: 'Why keep the interface small?', s: 'Every boundary DOF stays in the reduced model, so cost grows with interface size.', n: 'An interface of 100 nodes adds 600 DOF.', w: 'Use RBE spiders and few connection nodes.', x: 'Too few interface DOF can over-stiffen distributed joints.' }]);
+fill('Component-mode synthesis and superelements (Craig–Bampton)', 0, { n: 'A trimmed body of several million DOF reduced to a few thousand DOF.', x: 'Interface nodes must match exactly between superelement and residual.' });
+
+/* ===== Full-vehicle CAE ===== */
+add('Building a full-vehicle model', [
+ { q: 'Why do mass checks matter for NVH?', s: 'Frequency ∝ 1/√m; wrong mass shifts every mode.', n: '10 % missing mass raises global frequencies by about 5 %.', w: 'Compare mass and CG with BOM and test weights before each run.', x: 'Fluids, sealer and harness are often forgotten.' },
+ { q: 'Why model bushings with frequency-dependent stiffness?', s: 'Rubber stiffens with frequency, so idle, road and high-frequency results need different rates.', n: 'A bushing may be 1.5 times stiffer at 200 Hz than at 10 Hz.', w: 'PBUSHT tables in frequency response.', x: 'Use rates at the correct preload.' }]);
+fill('Building a full-vehicle model', 0, { n: 'One missing weld line in a sill can lower torsion by several per cent.', x: 'Check unconnected parts with free-free runs.' });
+
+add('Global stiffness and body modes', [
+ { q: 'Why use lightweight index?', s: 'It compares stiffness per mass and size between bodies.', e: E('L = m<sub>BIW</sub>/(K<sub>T</sub> × A<sub>footprint</sub>) × 10³'), w: 'Benchmarking body designs.', x: 'Definitions differ; compare with the same formula.' },
+ { q: 'Why do glass and closures change body stiffness?', s: 'Bonded glass adds shear stiffness to openings; closures add mass.', n: 'Bonded windscreen can raise torsional stiffness by 10 % or more.', w: 'BIW with and without glass in stiffness runs.', x: 'Check which configuration a target refers to.' }]);
+fill('Global stiffness and body modes', 0, { e: E('K<sub>T</sub> = T/θ'), w: 'Static torsion and bending runs early in design.', x: 'Load and constraint points must match the target definition.' });
+
+add('NVH load cases and targets', [
+ { q: 'Why are VTFs measured at steering wheel and seat?', s: 'These are where drivers feel vibration.', n: 'VTF in (m/s²)/N from each mount to the steering wheel.', w: 'Idle and road vibration targets.', x: 'Steering-wheel results depend strongly on column modelling.' },
+ { q: 'Why separate structure-borne and airborne targets?', s: 'Different paths and methods: FE below about 400 Hz, SEA and trim tests above.', w: 'Target cascading to body and trim teams.', x: 'Some sources contribute both ways.' }]);
+fill('NVH load cases and targets', 0, { n: 'A 1 N force through 0.01 Pa/N gives 0.01 Pa (54 dB); 10 N gives 74 dB.', x: 'Forces from different sources may be correlated.' });
+
+add('Worked example: idle shake', [
+ { q: 'Why change mount stiffness rather than body for idle?', s: 'Mount changes are faster and cheaper; body changes are needed when the body mode is the problem.', w: 'Mount optimisation with VTF targets.', x: 'Softer mounts increase engine movement under torque.' },
+ { q: 'Why add AC and gear loads to idle cases?', s: 'Compressor load and gear engagement raise torque and change idle speed and engine roll.', n: 'AC can add several N·m of load and raise idle speed.', w: 'Run idle cases with all loads.', x: 'Idle speed changes move firing frequency.' }]);
+fill('Worked example: idle shake', 0, { e: E('D<sub>s</sub> = 1/√[(1 − r²)² + (2ζr)²]'), w: 'Move mode or excitation for idle targets.' , x: 'Check the mode remains away in all variants.' });
+
+add('Worked example: road noise with NTFs', [
+ { q: 'Why convert force spectra to dB(A)?', s: 'Interior noise targets are A-weighted to match hearing.', n: 'A-weighting at 100 Hz is −19.1 dB; at 1 kHz 0 dB.', w: 'Road noise ranking by A-weighted contribution.', x: 'Unweighted analysis overestimates the importance of low frequencies.' },
+ { q: 'Why rank paths by contribution, not by NTF?', s: 'Contribution includes force; a high NTF with low force may matter little.', w: 'Target fixes where force × NTF is largest.', x: 'Remember phase.' }]);
+fill('Worked example: road noise with NTFs', 0, { e: E('p = Σ NTF<sub>i</sub> F<sub>i</sub>'), w: 'Road noise studies.' });
+
+add('Worked example: panel contribution', [
+ { q: 'Why use panel contribution with ERP?', s: 'ERP shows how much a panel could radiate; contribution shows how much it actually adds at the ear.', w: 'Choose damping and beads for panels that contribute.', x: 'ERP ranking can differ from contribution ranking.' },
+ { q: 'Why do panel contributions change with frequency?', s: 'Panel modes and acoustic modes are frequency dependent.', w: 'Check contributions at problem frequencies.', x: 'Fix one frequency, check others.' }]);
+fill('Worked example: panel contribution', 0, { n: 'Contributions sum to 1 when expressed as fractions of total pressure squared.', w: 'Panel acoustic participation in coupled analysis.' });
+
+add('Worked example: test–FE correlation and updating', [
+ { q: 'Why correlate before updating?', s: 'Updating is only meaningful when modes are paired correctly (MAC).', w: 'Pair modes, then adjust uncertain parameters.', x: 'Avoid tuning parameters to fix wrong modelling.' },
+ { q: 'Why limit the number of update parameters?', s: 'Too many parameters can fit test data for the wrong reasons.', w: 'Update a few physical parameters like joint stiffness.', x: 'Check updated values stay physical.' }]);
+fill('Worked example: test–FE correlation and updating', 0, { e: E('f ∝ √(k/m)'), w: 'Model updating.', x: 'Update only uncertain parameters.' });
+
+/* ===== F3 ===== */
+add('NVH issue finder: which analysis and which test', [
+ { q: 'Why combine test and CAE for diagnosis?', s: 'Test shows the real symptom; CAE shows what changes would fix it.', w: 'Operational TPA + FE NTFs (hybrid TPA).', x: 'Ensure the model represents the tested configuration.' },
+ { q: 'Why check excitation orders first?', s: 'Orders tell you the source (engine, wheel, motor, gear) directly.', n: 'A problem at order 2 of a 4-cylinder is engine; at wheel order 1, imbalance.', w: 'Colour maps from run-ups.', x: 'Some problems appear only at one temperature or load.' }]);
+fill('NVH issue finder: which analysis and which test', 0, { n: 'Below 50 Hz: global modes and powertrain; 50 to 400 Hz: panels and cavity; above 400 Hz: SEA and trim.', e: P('Modal density rises with frequency: a car body has a few dozen modes below 50 Hz but thousands below 1 kHz, so deterministic FE works at low frequency and statistical methods at high frequency.'), w: 'Choose SOL 103/111 for low and mid frequency, SEA or hybrid models above.', x: 'The boundaries are approximate; check modal overlap.' });
+
+add('Signal processing for NVH tests in practice', [
+ { q: 'Why use order tracking?', s: 'Orders move in frequency during a run-up; resampling by angle keeps each order in one bin.', n: 'At 3000 rpm order 2 is 100 Hz; at 6000 rpm, 200 Hz.', w: 'Order cuts to compare with Campbell diagrams.', x: 'Needs a clean tacho signal.' },
+ { q: 'Why use 1/3-octave bands?', s: 'Constant relative bandwidth matches hearing and is standard for broadband noise and SEA.', n: 'Band at 1000 Hz spans about 891 to 1122 Hz.', w: 'Wind and road noise, SEA results.', x: 'Narrow tones get averaged into bands.' }]);
+fill('Signal processing for NVH tests in practice', 0, { e: E('f<sub>alias</sub> = |f − k f<sub>s</sub>|') , x: 'Software resampling cannot fix aliasing.' });
+
+add('Normal modes: BIW, trimmed body and full vehicle', [
+ { q: 'Why run full-vehicle modes with suspension and powertrain?', s: 'Body modes couple with powertrain and suspension modes, shifting frequencies and shapes.', w: 'FV modal results for idle and road.', x: 'Body modes may split into two coupled modes.' },
+ { q: 'Why use strain energy plots?', s: 'They show where a mode stores energy, so where stiffening helps.', w: 'Mode improvement studies.', x: 'Kinetic energy shows where mass changes matter.' }]);
+fill('Normal modes: BIW, trimmed body and full vehicle', 0, { e: E('f ∝ √(k/m)'), w: 'Mode targets by model level.', x: 'Compare like with like (BIW vs TB).' });
+
+add('Mount stiffness and the powertrain mount system', [
+ { q: 'Why decouple torque roll?', s: 'Decoupling lets roll stay soft for isolation while other directions stay stiffer for control.', w: 'Mount layout and rates.', x: 'Perfect decoupling is rarely possible.' },
+ { q: 'Why use hydraulic mounts?', s: 'They add damping near 10 to 15 Hz while staying soft at idle frequencies.', w: 'Engine bounce and shake control.', x: 'Damping peak frequency depends on inertia-track design.' }]);
+fill('Mount stiffness and the powertrain mount system', 0, { w: 'IPI checks at mount points.', x: 'Bracket modes reduce stiffness at high frequency.' });
+
+add('Panel stiffness, panel modes and ERP', [
+ { q: 'Why add beads to panels?', s: 'Beads increase bending stiffness without adding much mass.', n: 'A bead can raise local panel frequency substantially.', w: 'Topography optimisation in FE.', x: 'Bead direction matters: align with the mode\'s bending.' },
+ { q: 'Why check oil canning?', s: 'Flat outer panels can snap through under small loads.', w: 'Nonlinear static checks.', x: 'Linear analysis cannot predict snap-through.' }]);
+fill('Panel stiffness, panel modes and ERP', 0, { e: E('ERP = ½ρc Σ A<sub>i</sub>|v<sub>n,i</sub>|²'), w: 'Panel ranking.', x: 'ERP is an upper bound.' });
+
+add('Powertrain booming across the rev range: idle, lugging, low-gear high rpm', [
+ { q: 'Why is lugging boom felt more than heard?', s: 'It is low frequency (25 to 50 Hz), near body modes and below good hearing sensitivity.', w: 'Body and seat vibration targets.', x: 'Driver behaviour matters: shift strategy.' },
+ { q: 'Why do balance shafts help?', s: 'They cancel second-order shaking force in inline-4 engines.', n: 'Two shafts rotating at 2 × crank speed.', w: 'Powertrain excitation inputs.', x: 'They add cost, mass and friction.' }]);
+fill('Powertrain booming across the rev range: idle, lugging, low-gear high rpm', 0, { e: E('rpm = 60 f<sub>firing</sub> / (cyl/2)'), w: 'Order crossing checks.', x: 'Gear ratios vary by variant.' });
+
+add('Impact harshness and boom', [
+ { q: 'Why is harshness different from ride?', s: 'Harshness is a short, sharp transient; ride is low-frequency motion.', w: 'Cleat tests and transient analysis.', x: 'Softer suspension can help harshness but hurt control.' },
+ { q: 'Why is longitudinal compliance important?', s: 'The tyre hitting a cleat produces a big fore–aft force.', w: 'Bushing longitudinal rates.', x: 'Too much compliance hurts braking stability.' }]);
+fill('Impact harshness and boom', 0, { w: 'Boom from lightly damped modes.', x: 'Add damping to the boom mode.' });
+
+add('Battery cell, module and pack structure', [
+ { q: 'Why does the pack raise body stiffness?', s: 'A stiff pack bolted across the floor adds load paths.', n: 'Pack-to-body attachments can add significant torsional stiffness.', w: 'Include pack in body stiffness runs.', x: 'Bolted joints must stay tight.' },
+ { q: 'Why check pack mount loads?', s: 'Road and crash loads pass through mounts.', w: 'Fatigue of mounts and frame.', x: 'Local stiffness at mounts affects loads.' }]);
+fill('Battery cell, module and pack structure', 0, { n: 'Pack mass 450 kg on 12 mounts of 10 kN/mm: bounce about 82 Hz (rigid).', x: 'Real modes lower with flexibility.' });
+
+add('NVH test methods and test quality', [
+ { q: 'Why use free-free supports?', s: 'They separate rigid-body modes from flexible modes.', w: 'Modal tests.', x: 'Supports must be soft enough.' },
+ { q: 'Why check linearity?', s: 'Nonlinear behaviour changes FRFs with force level.', w: 'Repeat tests at two force levels.', x: 'Nonlinear joints need special treatment.' }]);
+fill('NVH test methods and test quality', 0, { w: 'Use light sensors on light parts.', x: 'Lightweight panels are most affected.' });
+
+/* ===== Car NVH topics ===== */
+add('NVH sources, frequency map and mode map', [
+ { q: 'Why list excitations by frequency?', s: 'Comparing excitation bands with mode bands shows likely problems early.', n: 'Idle firing 20 to 40 Hz; wheel hop 10 to 15 Hz; tyre cavity 180 to 250 Hz.', w: 'Mode maps for programmes.', x: 'Variants change frequencies.' },
+ { q: 'Why separate global and local modes?', s: 'Global modes affect the whole car; local modes affect specific parts.', w: 'Different targets for each.', x: 'Local modes can still be noisy.' }]);
+fill('NVH sources, frequency map and mode map', 0, { n: 'Example: body torsion target above 30 Hz to avoid idle firing at 26.7 Hz.', w: 'Programme mode maps set subsystem targets (body, powertrain mounts, column, seats).', x: 'Margins are OEM-specific; variants and trim levels move modes.' });
+
+add('Engine orders and Campbell', [
+ { q: 'Why do orders appear as lines in a Campbell diagram?', s: 'Frequency = order × rpm/60, a straight line through zero.', w: 'Identifying sources.', x: 'Half orders appear in four-stroke engines.' },
+ { q: 'Why do some orders cancel?', s: 'Firing and crank layout can cancel some orders.', n: 'Inline-4 cancels first-order forces but not second.', w: 'Powertrain inputs.', x: 'Unbalance can bring back cancelled orders.' }]);
+fill('Engine orders and Campbell', 0, { w: 'Order cuts in run-ups.', x: 'Check engine variant.' });
+
+add('Noise and sound levels', [
+ { q: 'Why use A-weighting?', s: 'It approximates human hearing sensitivity.', n: 'At 50 Hz A-weighting is −30.2 dB.', w: 'Interior noise targets.', x: 'Low-frequency boom may be underestimated.' },
+ { q: 'Why can coherent sources cancel?', s: 'Pressures add with phase; opposite phase cancels.', w: 'Active noise control.', x: 'Cancellation is local in space.' }]);
+fill('Noise and sound levels', 0, { w: 'Combining sources.', x: 'Use energy addition only for uncorrelated sources.' });
+
+add('Transfer path analysis', [
+ { q: 'Why use matrix inversion for forces?', s: 'Operating forces are hard to measure directly; inverting FRFs estimates them.', e: E('F = H⁺ a'), w: 'Classical TPA.', x: 'Ill-conditioning needs regularisation.' },
+ { q: 'Why do path contributions need validation?', s: 'Sum of paths should match measured response.', w: 'Check sum vs measured.', x: 'Missing paths cause mismatch.' }]);
+fill('Transfer path analysis', 0, { w: 'Path ranking.', x: 'Check phase.' });
+
+add('Powertrain excitation and mounts', [
+ { q: 'Why do mounts change with preload?', s: 'Rubber stiffness depends on compression.', w: 'Use preloaded rates.', x: 'Static deflection changes with load.' },
+ { q: 'Why is engine roll important?', s: 'Torque causes roll, transmitted by mounts.', w: 'Torque roll axis design.', x: 'Large roll motion can hit stops.' }]);
+fill('Powertrain excitation and mounts', 0, { w: 'Powertrain shaking forces in FV models.', x: 'Second-order forces grow with rpm².' });
+
+add('Body panels, cavity boom and treatments', [
+ { q: 'Why do damping treatments work best at resonance?', s: 'Away from resonance response is controlled by stiffness or mass; only at resonance is it controlled by damping.', e: E('Peak ∝ 1/η'), n: 'Raising panel loss factor from 0.005 to 0.05 lowers resonant peaks by 20 dB but changes off-resonance response very little.', w: 'Constrained-layer patches at strain-energy hot spots of panel modes, located from FE strain-energy plots.', x: 'Patches add mass and lower frequencies; check the mode does not move onto another excitation.' },
+ { q: 'Why are cavity modes important?', s: 'They amplify sound at certain frequencies.', w: 'Coupled analysis.', x: 'Seats and trim change cavity modes.' }]);
+fill('Body panels, cavity boom and treatments', 0, { n: 'Longitudinal cavity mode 63.5 Hz for 2.7 m.', x: 'Lateral and vertical modes higher.' });
+
+add('Road and tyre noise', [
+ { q: 'Why is road noise structure-borne at low frequency?', s: 'Forces through suspension dominate below about 400 Hz.', w: 'NTF and spindle forces.', x: 'Airborne tyre noise dominates higher.' },
+ { q: 'Why do bushings affect road noise?', s: 'They control force transmission.', w: 'Bushing tuning.', x: 'Too soft hurts handling.' }]);
+fill('Road and tyre noise', 0, { w: 'Tyre cavity checks.', x: 'Speed changes cavity peak slightly.' });
+
+add('Wind noise', [
+ { q: 'Why do mirrors cause noise?', s: 'They shed vortices and turbulent pressure fluctuations onto the side glass right next to the driver\'s ear.', e: E('Dipole source power ∝ v⁶'), n: 'Glass transmits more as frequency rises up to its coincidence frequency (about 3 kHz for 4 mm glass), so mirror noise from about 500 Hz to 4 kHz is hard to block.', w: 'CFD of mirror shape and side-glass pressure maps; acoustic or laminated glass.', x: 'Small changes in mirror base shape can change noise by several dB.' },
+ { q: 'Why does seal design matter?', s: 'Leaks create strong noise.', w: 'Seal checks.', x: 'Aspiration noise is high frequency.' }]);
+fill('Wind noise', 0, { e: E('L ∝ 60 log₁₀ v (dipole)'), w: 'Wind tunnel tests.', x: 'Cross-winds change sources.' });
+
+add('Brake noise and vibration', [
+ { q: 'Why does squeal frequency often match disc modes?', s: 'Coupled disc and pad modes become unstable.', w: 'CEA.', x: 'Temperature changes modes.' },
+ { q: 'Why does judder appear at wheel order?', s: 'Thickness variation causes torque variation per revolution.', w: 'Suspension and steering modes.', x: 'Judder grows over time.' }]);
+fill('Brake noise and vibration', 0, { e: P('Complex eigenvalues with positive real part indicate instability.'), x: 'Squeal can depend on humidity and temperature.' });
+
+add('Sound quality', [
+ { q: 'Why measure loudness in sones?', s: 'Loudness follows how the ear adds bands and masks sounds; sones are linear in perceived loudness.', e: E('Doubling sones ≈ twice as loud ≈ +10 phon'), n: '20 sones sounds twice as loud as 10 sones; in level terms that is about 10 dB, not 3 or 6.', w: 'Sound quality targets for EV interiors and wind noise.', x: 'dB(A) can rank sounds differently from loudness when spectra differ.' },
+ { q: 'Why use jury tests?', s: 'Human perception decides acceptance.', w: 'Targets from jury data.', x: 'Context affects ratings.' }]);
+fill('Sound quality', 0, { e: P('Metrics: loudness, sharpness, roughness, tonality.'), w: 'Target setting.', x: 'Tones may need separate limits.' });
+
+add('Ride comfort and human vibration', [
+ { q: 'Why use VDV for shocks?', s: 'Fourth-power dose emphasises peaks.', e: E('VDV = (∫ a⁴ dt)^¼'), w: 'Rough road comfort.', x: 'RMS can miss shocks.' },
+ { q: 'Why does seat transmissibility matter?', s: 'The seat and occupant form a mass–spring with a resonance around 3 to 5 Hz vertically, which can amplify floor vibration.', e: E('SEAT % = (seat weighted RMS / floor weighted RMS) × 100'), n: 'SEAT of 80 % means the seat reduces weighted vibration by 20 %; over 100 % means it amplifies.', w: 'Seat-track VTF and ride targets.', x: 'Occupant mass and posture change the result.' }]);
+fill('Ride comfort and human vibration', 0, { n: 'ISO 2631 weighting peaks between 4 and 8 Hz vertically.', x: 'Weights differ for each axis.' });
+
+add('Intake and exhaust noise: silencers', [
+ { q: 'Why use resonators?', s: 'They cancel narrow bands.', e: E('f = (c/2π)√(A/(V L<sub>eff</sub>))'), w: 'Intake and exhaust tuning.', x: 'Temperature shifts tuning.' },
+ { q: 'Why are hangers placed at nodes?', s: 'Little motion at nodes means little force to the body.', w: 'Exhaust hanger positions.', x: 'Nodes shift with temperature and mass.' }]);
+fill('Intake and exhaust noise: silencers', 0, { w: 'Silencer design.', x: 'Back pressure trade-off.' });
+
+add('High-frequency noise: statistical energy analysis', [
+ { q: 'Why does SEA use loss factors?', s: 'They describe energy lost per cycle and shared between subsystems.', w: 'Trim and insulation design.', x: 'Coupling loss factors need data or models.' },
+ { q: 'Why combine FE and SEA?', s: 'Mid-frequency needs both: FE for stiff parts, SEA for panels and cavities.', w: 'Hybrid models.', x: 'Interfaces need care.' }]);
+fill('High-frequency noise: statistical energy analysis', 0, { w: 'Wind and airborne noise.', x: 'Not valid at low frequency.' });
+}
+
+</script>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -3860,6 +4348,8 @@ if (typeof addBatch6 === 'function') addBatch6();
 if (typeof addBatch7 === 'function') addBatch7();
 if (typeof addBatch8 === 'function') addBatch8();
 if (typeof addBatch9 === 'function') addBatch9();
+if (typeof addBatch10 === 'function') addBatch10();
+if (typeof addBatch11 === 'function') addBatch11();
 /* 16 practice */
 const R = a => a[Math.floor(Math.random() * a.length)], f4 = x => (+x).toPrecision(4);
 const PROBS = [
