@@ -2735,6 +2735,7 @@ css.textContent = `.whybox{border-left:4px solid #8250df;padding:6px 12px;margin
 .whybox h3{margin:4px 0 6px;color:#8250df}.whybox details{border-top:1px solid var(--line);padding:6px 0}
 .whybox summary{cursor:pointer;font-weight:600}.whybox details p{margin:6px 0 2px}
 .deep{border:1px dashed #8250df;border-radius:8px;padding:10px 14px;margin:14px 0}.deep>h3{margin-top:2px;color:#8250df}
+.whybox .ans{padding:4px 2px 6px}.whybox .wn{background:var(--bg);border-radius:6px;padding:8px 10px;margin:8px 0;font-size:14px}.whybox .wn b{display:block;margin-bottom:4px}
 .seealso a{cursor:pointer;color:var(--acc);text-decoration:none}.seealso a:hover{text-decoration:underline}`;
 document.head.appendChild(css);
 window.showT = t => { const i = CH.findIndex(c => c.t === t); if (i >= 0) show(i); return false; };
@@ -2950,8 +2951,10 @@ const SEE = {
 'NVH test methods and test quality': ['Modal testing and parameter extraction', 'FRF estimation: H1, H2, coherence'],
 'Road and tyre noise': ['Worked example: road noise with NTFs', 'Attachment stiffness, mobility and NTF'],
 };
+window.__WHY = W; // later batches replace entries with full explanations
+const rich = e => Array.isArray(e) ? `<details><summary>${e[0]}</summary><p>${e[1]}</p></details>` : `<details${e.open ? ' open' : ''}><summary>${e.q}</summary><div class="ans">${e.s ? `<p><b>Short answer:</b> ${e.s}</p>` : ''}${e.e || ''}${e.n ? `<div class="wn"><b>Worked numbers</b>${e.n}</div>` : ''}${e.w ? `<p><b>Where it shows up in your work:</b> ${e.w}</p>` : ''}${e.x ? `<p><b>Watch out:</b> ${e.x}</p>` : ''}</div></details>`;
 const box = t => { const q = W[t] || []; const s = SEE[t] || []; if (!q.length && !s.length) return '';
-  return `<div class="whybox"><h3>Why?</h3>${q.map(([a, b]) => `<details><summary>${a}</summary><p>${b}</p></details>`).join('')}${s.length ? `<p class="seealso"><b>Related:</b> ${s.filter(x => CH.some(c => c.t === x)).map(L).join(' · ')}</p>` : ''}</div>`; };
+  return `<div class="whybox"><h3>Why? Questions explained</h3>${q.map(rich).join('')}${s.length ? `<p class="seealso"><b>Related:</b> ${s.filter(x => CH.some(c => c.t === x)).map(L).join(' · ')}</p>` : ''}</div>`; };
 
 window.__whyApply = () => {
   CH.forEach(c => {
@@ -2963,6 +2966,378 @@ window.__whyApply = () => {
     if (b) c.lesson += b;
   });
 };
+}
+
+</script>
+<script>
+/* NVH course batch 8: full "Why?" explanations for Part 2 (NVH and CAE), written in the style of a worked tutor answer: short answer, explanation with derivation, worked numbers, where it shows up in CAE and test work, and what to watch out for. Based on Rao, Craig and Kurdila, Ewins, Sheng and Hibbeler. */
+function addBatch8() {
+const W = window.__WHY; if (!W) return;
+const E = (...l) => `<div class="eq">${l.join('<br>')}</div>`;
+const P = t => `<p>${t}</p>`;
+const set = (t, list) => { W[t] = list; };
+
+/* ===== Foundations ===== */
+set('What is vibration?', [
+ { q: 'Why does a structure vibrate at all, instead of just deflecting and staying there?', open: true,
+   s: 'Because it has both mass and stiffness. Energy keeps moving between the two, so the motion overshoots and comes back again and again.',
+   e: P('Push a mass on a spring and let go. The spring force accelerates the mass back towards rest. When it reaches the rest position all the spring\'s potential energy has become kinetic energy, so it cannot stop there: it overshoots and compresses the spring the other way. This exchange repeats each half cycle:') + E('Total energy = ½kx² + ½mv² = constant (no damping)') + P('Damping takes a little energy away each cycle, so the swing shrinks. A body panel, a bracket and the whole car all behave this way, each at its own natural frequencies (Rao, ch. 1).'),
+   n: 'A 1 kg mass on a 39.5 kN/m spring: f<sub>n</sub> = (1/2π)√(39 500/1) = 31.6 Hz. Pulled 1 mm and released, it stores ½ × 39 500 × 0.001² = 0.020 J, and passes the rest position at v = √(2 × 0.020/1) = 0.20 m/s.',
+   w: 'Every SOL 103 mode is one of these energy exchanges: the strain-energy plot shows where potential energy is stored (where to stiffen), the kinetic-energy plot where mass moves most (where added mass matters).' },
+ { q: 'Why is resonance dangerous even when the force is small?',
+   s: 'At resonance the force pushes in step with the velocity every cycle, so energy builds up until damping removes as much as the force adds.',
+   e: P('Work done per cycle = force × distance moved in the direction of the force. When the force is in phase with velocity (which happens exactly at resonance) every push adds energy. The amplitude grows until the damper\'s loss per cycle (πcωX²) equals the input (πF₀X). That gives:') + E('X<sub>res</sub> = F₀/(cω<sub>n</sub>) = (F₀/k) × 1/(2ζ)'),
+   n: 'Static deflection 0.01 mm and ζ = 1 % (bare steel): resonant amplitude = 0.01 × 50 = 0.5 mm. The same force off-resonance at r = 0.5 gives only 0.0133 mm.',
+   w: 'Idle shake, steering-wheel shake and panel drumming are all resonances: a small engine or road force meeting a lightly damped mode.' }]);
+
+set('Spring, mass, damper, DOF', [
+ { q: 'Why do springs in series come out softer than the softest one?', open: true,
+   s: 'Because in series the same force goes through each spring and their deflections add.',
+   e: P('Force F passes through spring 1 and spring 2. Each deflects F/k₁ and F/k₂, so the total deflection is their sum:') + E('δ = F/k₁ + F/k₂ &nbsp;→&nbsp; 1/k<sub>eq</sub> = 1/k₁ + 1/k₂') + P('The total is always below the smaller stiffness. In parallel, the springs share the same deflection and their forces add, so stiffnesses add.'),
+   n: 'Engine mount 250 N/mm on a body bracket of 1000 N/mm: k<sub>eq</sub> = 1/(1/250 + 1/1000) = 200 N/mm, 20 % softer than the mount alone.',
+   w: 'This is why attachment (IPI) stiffness must be many times the mount rate: the bracket and body are in series with the mount.',
+   x: 'Data-sheet mount rates are for a rigid fixture; in the car the effective rate is lower.' },
+ { q: 'Why does a finite element model need so many DOF?',
+   s: 'A real structure has infinitely many DOF; FE approximates it, and needs enough nodes to follow the shortest bending wavelength at the highest frequency of interest.',
+   e: P('Each node has up to six DOF (three translations, three rotations). The model can only represent deformation shapes that its nodes can describe. A rule of thumb is about six or more shell elements per bending wavelength. Bending wavelength in a plate is') + E('λ<sub>b</sub> = 2π / (ω²ρh/D)<sup>¼</sup>'),
+   n: 'A 0.8 mm steel panel at 300 Hz has λ<sub>b</sub> ≈ 0.16 m, so elements of about 27 mm or less are needed there; at 100 Hz λ<sub>b</sub> ≈ 0.28 m.',
+   w: 'Typical full-vehicle NVH meshes use 5 to 10 mm shells, which is ample for the 0 to 300 Hz range.' }]);
+
+set('Harmonic motion', [
+ { q: 'Why is harmonic motion written as a sine? Why not a cosine?', open: true,
+   s: 'It isn\'t only sine. Sine and cosine describe the same motion shifted by 90°; which one you write depends on where you start the clock.',
+   e: P('Any simple harmonic motion can be written either way:') + E('x(t) = A sin(ωt + φ) = C₁ cos ωt + C₂ sin ωt') + P('C₁ and C₂ (or A and φ) come from the starting conditions:') + P('• Released from rest at x₀: x = x₀ cos ωt. It is a cosine because it starts at its maximum.<br>• Struck at equilibrium with velocity v₀: x = (v₀/ω) sin ωt. It is a sine because it starts at zero.') + P('So sine is not special: it is just the convention when motion starts from equilibrium.'),
+   w: 'In frequency-response analysis the phase angle φ is kept as part of a complex number, so whether you call it sine or cosine never matters; only the phase relative to the force does.' },
+ { q: 'What does a sine wave tell you about a structure?',
+   s: 'Natural frequency, how displacement, velocity and acceleration relate, and how the structure will answer a harmonic force.',
+   e: P('<b>1. Phase between displacement, velocity and acceleration.</b> Velocity leads displacement by 90°, and acceleration is 180° out of phase with displacement, since a = −ω²x. Radiated sound depends on velocity, so a panel with large displacement at low frequency may still radiate little noise.') +
+      P('<b>2. Natural frequency.</b>') + E('ω<sub>n</sub> = √(k/m), &nbsp; f<sub>n</sub> = (1/2π)√(k/m)') + P('Stiffening a bracket raises it; adding mass lowers it. That is the basic NVH tuning lever.') +
+      P('<b>3. Forced response and resonance.</b> Driven by F sin ωt (an engine order, for example):') + E('X = F / √[(k − mω²)² + (cω)²], &nbsp; φ = tan⁻¹[cω/(k − mω²)]') + P('The response peaks near f<sub>n</sub>, and phase moves from about 0° below resonance, through 90° at resonance, to about 180° above it. That phase change is how you identify a real resonance in test data.') +
+      P('<b>4. Real structures are sums of sines.</b> A vehicle has many modes, each like one oscillator. Any periodic signal (engine noise, a road input) splits into sine components by Fourier analysis; each can excite a mode.'),
+   w: 'Modal analysis (SOL 103) gives the natural frequencies and mode shapes; harmonic response (SOL 111) gives amplitude and phase against frequency, compared with test FRFs; in correlation the phase plot tells you whether a peak is a resonance and whether two panels move in or out of phase.' },
+ { q: 'Why is 1 mm at 100 Hz about 40 g?',
+   s: 'Because acceleration is the second derivative of displacement, and each derivative multiplies by ω.',
+   e: P('Model the motion as x(t) = X sin ωt with ω = 2πf. Differentiate twice:') + E('v(t) = Xω cos ωt', 'a(t) = −Xω² sin ωt', 'a<sub>peak</sub> = Xω²'),
+   n: 'ω = 2π × 100 = 628.3 rad/s; ω² = 394 784 s⁻²; a<sub>peak</sub> = 0.001 × 394 784 ≈ 395 m/s²; ÷ 9.81 ≈ 40 g.<br>Doubling to 200 Hz at the same 1 mm quadruples it: about 1 580 m/s² (≈ 160 g).<br>Velocity at 100 Hz: ωX ≈ 0.63 m/s, which is what matters for radiated noise.',
+   w: 'Acceleration grows with f², so at 100 Hz the signal is strong and accelerometers work well. At low frequency acceleration is small, so displacement or velocity sensors (laser vibrometers, LVDTs) are often better.',
+   x: '"1 mm swing" could mean peak-to-peak. If the motion runs from −0.5 to +0.5 mm, the amplitude is 0.5 mm and the peak acceleration is about 197 m/s² (≈ 20 g). Always confirm which definition a test report or spec uses.' },
+ { q: 'Why is RMS = peak/√2, and why do analysers show RMS?',
+   s: 'RMS is the "effective" value: the constant that gives the same average power. For a sine, sin² averages ½ over a cycle.',
+   e: E('a<sub>rms</sub> = √[(1/T)∫₀ᵀ a(t)² dt] = √(½) a<sub>peak</sub> ≈ 0.707 a<sub>peak</sub>') + P('Analysers and sensor specs usually report RMS because it relates to energy, adds properly for random signals and is stable to measure. The peak is what matters for maximum load, stress and clearance.'),
+   n: '395 m/s² peak → 395 × 0.707 ≈ 279 m/s² RMS.',
+   x: 'Crest factor (peak/RMS) is √2 only for a pure sine; for random road data it is often 3 to 5, so never convert random RMS to peak with √2.' }]);
+
+/* ===== SDOF ===== */
+set('Free vibration and damping', [
+ { q: 'Why does damping barely change the natural frequency, but changes everything else?', open: true,
+   s: 'Damped frequency is ω<sub>n</sub>√(1 − ζ²); for structural damping levels that is almost exactly ω<sub>n</sub>. Damping mainly controls decay and peak height.',
+   e: P('Solve m ü + c u̇ + k u = 0 with u = e<sup>st</sup>:') + E('s = −ζω<sub>n</sub> ± iω<sub>n</sub>√(1 − ζ²)') + P('The real part −ζω<sub>n</sub> sets how fast the motion dies (envelope e<sup>−ζω<sub>n</sub>t</sup>); the imaginary part is the damped frequency ω<sub>d</sub>.'),
+   n: 'ζ = 0.05: ω<sub>d</sub> = 0.99875 ω<sub>n</sub> (0.13 % lower). ζ = 0.3 (suspension): ω<sub>d</sub> = 0.954 ω<sub>n</sub>. A 30 Hz panel with ζ = 1 % takes ln(10)/(0.01 × 188.5) = 1.2 s to decay by 20 dB.',
+   w: 'This is why undamped SOL 103 frequencies can be compared directly with test peaks: damping hardly moves them.' },
+ { q: 'Why is a sine for a tap and a cosine for a pull-and-release?',
+   s: 'The two constants of the solution come from the starting displacement and velocity.',
+   e: E('u(t) = u₀ cos ω<sub>n</sub>t + (v₀/ω<sub>n</sub>) sin ω<sub>n</sub>t') + P('A hammer tap gives velocity but no displacement (u₀ = 0), so the response is a sine. Pulling and releasing gives displacement but no velocity (v₀ = 0), so it is a cosine.'),
+   n: 'v₀ = 20 mm/s on a 10 Hz mode: amplitude = 20/(2π × 10) = 0.32 mm.' }]);
+
+set('Measuring damping', [
+ { q: 'Why does the ratio of successive peaks give damping?', open: true,
+   s: 'Each cycle the envelope e<sup>−ζω<sub>n</sub>t</sup> shrinks by the same factor, and that factor depends only on ζ.',
+   e: P('Two peaks one damped period T<sub>d</sub> = 2π/ω<sub>d</sub> apart:') + E('x₁/x₂ = e<sup>ζω<sub>n</sub>T<sub>d</sub></sup>', 'δ = ln(x₁/x₂) = 2πζ/√(1 − ζ²)', 'ζ = δ/√(4π² + δ²) ≈ δ/2π') ,
+   n: 'Peaks 10 then 6: δ = ln(1.667) = 0.511, ζ = 0.511/√(39.48 + 0.261) = 0.081.<br>Using peaks n = 5 cycles apart, 10 and 1.3: δ = ln(7.69)/5 = 0.408, ζ = 0.065.',
+   w: 'Tap tests on brackets and panels; for an FE model enter GE = 2ζ (see Damping in FE models).',
+   x: 'Two close modes beat, so the peaks do not shrink smoothly. Band-pass filter around one mode, or use FRF half-power bandwidth: ζ ≈ (f₂ − f₁)/(2f<sub>n</sub>).' }]);
+
+set('Forced vibration (undamped)', [
+ { q: 'Why does the response flip to 180° above resonance?', open: true,
+   s: 'Below resonance the spring dominates and the mass follows the force; above it inertia dominates, and to shake a mass fast the force must push opposite to its displacement.',
+   e: E('U/U₀ = 1/(1 − r²), &nbsp; r = Ω/ω<sub>n</sub>') + P('For r &lt; 1 the denominator is positive: in phase. For r &gt; 1 it is negative: the motion is opposite to the force. With damping the change is smooth through 90° at r = 1.'),
+   n: 'r = 0.5: U/U₀ = 1.33 in phase. r = 2: U/U₀ = −0.33, a third of the static deflection and opposite in phase.',
+   w: 'Above all body modes (high frequency) the body behaves as a mass: inertance tends to 1/m, which is the "mass line" in an IPI plot.' }]);
+
+set('Damped forced vibration', [
+ { q: 'Why is phase exactly 90° at resonance, whatever the damping?', open: true,
+   s: 'At ω = ω<sub>n</sub> spring and inertia forces cancel, so only the damping force balances the applied force, and damping force follows velocity.',
+   e: E('k X − mω²X = 0 at ω = ω<sub>n</sub>', 'F = c ω X &nbsp;(in phase with velocity)') + P('Velocity is 90° ahead of displacement, so displacement lags the force by exactly 90°. That is the "phase quadrature" test for a resonance in modal testing (Ewins).'),
+   w: 'In SOL 111 output and test FRFs, check the phase passes through ±90° at a peak before calling it a mode.' },
+ { q: 'Why does a lightly damped structure give such a tall peak?',
+   s: 'At resonance the response is the static deflection multiplied by 1/(2ζ), the quality factor Q.',
+   e: E('D<sub>s</sub>(r = 1) = 1/(2ζ) = Q'),
+   n: 'ζ = 0.1 % (bare steel): Q = 500. ζ = 2 % (trimmed body): Q = 25. ζ = 30 % (suspension): Q = 1.7.',
+   w: 'This is why a BIW FRF has sharp peaks and a trimmed body has rounded ones, and why damping treatment works best exactly at resonances.' },
+ { q: 'Why do test and CAE peaks line up in frequency but not in height?',
+   s: 'Frequency depends on mass and stiffness, which FE predicts well; height depends on damping, which FE cannot predict and must be taken from test.',
+   n: 'If test shows ζ = 3 % but the model uses 2 %, the CAE peak is 1.5 times (3.5 dB) too high even with perfect stiffness and mass.',
+   x: 'Compare like with like: receptance, mobility or inertance, peak or RMS, and the same units.' }]);
+
+set('Isolation and base motion', [
+ { q: 'Why does isolation only start above √2 times the natural frequency?', open: true,
+   s: 'Transmissibility equals 1 at r = √2 for every damping value; below it the mount amplifies, above it the mount filters.',
+   e: E('TR = √[1 + (2ζr)²] / √[(1 − r²)² + (2ζr)²]') + P('Set TR = 1 and solve: (1 − r²)² = 1, so r² = 2. The damping terms cancel, so the crossing point does not depend on ζ.'),
+   n: 'Four-cylinder idle at 800 rpm: firing 26.7 Hz. For isolation, powertrain modes must be below 26.7/1.414 = 18.9 Hz. At r = 2 with ζ = 0.1, TR = 1.077/3.027 = 0.36 (−9 dB).',
+   w: 'Mount system design: keep the six powertrain rigid-body modes below idle firing/√2 and above wheel hop.',
+   x: 'Above √2, more damping makes isolation worse because the damper force (∝ velocity) grows with frequency. Damping is still needed to pass through resonance on start-up and run-up.' }]);
+
+set('Worked book examples', [
+ { q: 'Why is the maximum response from rest twice the steady amplitude in Example 4.1?', open: true,
+   s: 'Starting from rest, the free motion at ω<sub>n</sub> is added with equal size and opposite sign; when the two line up they add.',
+   e: E('u = U (cos Ωt − cos ω<sub>n</sub>t), &nbsp; U = U₀/(1 − r²)'),
+   n: 'U = 1/3 in; at t = π/10 s, cos 10t = −1 and cos 20t = 1, so u = (1/3)(−1 − 1) = −2/3 in: twice the steady value.' }]);
+
+/* ===== MDOF ===== */
+set('Two-DOF modes', [
+ { q: 'Why does a two-mass system have exactly two natural frequencies and shapes?', open: true,
+   s: 'Each DOF adds one equation; the condition for free vibration is a polynomial in ω² whose order equals the number of DOF.',
+   e: E('(K − ω²M)φ = 0 &nbsp;→&nbsp; det(K − ω²M) = 0') + P('For two DOF this is a quadratic in λ = ω², so two roots. Each root, put back in the equations, gives the ratio φ₁/φ₂: the mode shape.'),
+   n: 'm₁ = m, m₂ = 2m, K = [[2k, −k], [−k, 3k]]: 2m²λ² − 7kmλ + 5k² = 0, λ = k/m or 5k/(2m), shapes [1, 1] and [1, −½].',
+   w: 'A full-vehicle model is the same problem with millions of DOF; Lanczos finds only the lowest few hundred roots.' },
+ { q: 'Why are mode shapes useful if their size is arbitrary?',
+   s: 'The shape (ratio between points) is fixed by the structure; only the overall scale depends on excitation. The shape tells you where to act.',
+   e: P('Large motion (antinode) is where added stiffness or damping works best for that mode; zero motion (node) is where a mount or excitation does not excite it. Mass-normalised shapes (φᵀMφ = 1) make modal mass 1 and let solvers sum modes directly.'),
+   w: 'Mount and hanger locations near nodes of the relevant modes; damping patches at antinodes of panel modes.' }]);
+
+set('Vibration absorber', [
+ { q: 'Why does the main mass stop moving exactly when the absorber is tuned?', open: true,
+   s: 'At ω = √(k₂/m₂) the absorber moves so its spring force exactly cancels the applied force on the main mass.',
+   e: E('U₁ ∝ (k₂ − Ω²m₂) = 0 when Ω = √(k₂/m₂)', 'k₂U₂ = −P₁') ,
+   n: 'To cancel 30 Hz with a 0.5 kg absorber: k₂ = m₂Ω² = 0.5 × (2π × 30)² = 17.8 kN/m. The absorber force must equal the disturbance, so if P₁ = 20 N its stroke is 20/17 800 = 1.1 mm.',
+   w: 'Steering-column, exhaust and driveshaft dampers; tune them on the full-vehicle model, since nearby modes shift the best tuning.',
+   x: 'The absorber adds two resonances either side; if the operating speed varies, add damping to the absorber to flatten them.' }]);
+
+set('Mode superposition and FRF', [
+ { q: 'Why can we just add up the modes to get the response?', open: true,
+   s: 'Mode shapes are orthogonal to mass and stiffness, so in modal coordinates each mode is an independent SDOF system; for a linear structure the responses add.',
+   e: E('φᵢᵀMφⱼ = 0, φᵢᵀKφⱼ = 0 (i ≠ j)', 'H<sub>ij</sub>(ω) = Σ<sub>r</sub> φ<sub>ir</sub>φ<sub>jr</sub> / [K<sub>r</sub>(1 − r<sub>r</sub>² + i2ζ<sub>r</sub>r<sub>r</sub>)]'),
+   w: 'SOL 111 does exactly this sum; the number of modes kept (truncation) decides accuracy near the top of the range.' },
+ { q: 'Why do point FRFs always have an anti-resonance between peaks?',
+   s: 'In a driving-point FRF every mode contributes with the same sign below its peak, so between two peaks the falling part of one and rising part of the next cancel.',
+   e: P('In a driving-point FRF each term has φ<sub>ir</sub>² (always positive). Above mode r its term is negative, below mode r+1 the next is positive: they must cross zero in between. In transfer FRFs the signs of φ<sub>ir</sub>φ<sub>jr</sub> vary, so anti-resonances may be missing (Ewins).'),
+   w: 'Checking a measured point FRF for alternating peaks and anti-resonances is a quick quality check of the driving-point measurement.' }]);
+
+/* ===== Continuous, signals, testing ===== */
+set('Beams and plates', [
+ { q: 'Why do beam frequencies go with (λL)² and 1/L²?', open: true,
+   s: 'The beam equation has a fourth derivative in space and a second in time, so frequency scales with wavenumber squared.',
+   e: E('EI ∂⁴w/∂x⁴ + ρA ∂²w/∂t² = 0', 'ω = (λL)² √(EI/(ρAL⁴))') + P('λL comes from the boundary conditions: 1.875 for the first cantilever mode, π for pinned–pinned, 4.730 for free–free.'),
+   n: 'A steel tube 1 m long, cantilevered, with √(EI/ρA) = 30 m²/s: f₁ = 1.875² × 30/(2π) = 16.8 Hz. Halving the length raises it four times to 67 Hz.',
+   w: 'Steering column, exhaust pipe and subframe members are first checked this way before FE.' }]);
+
+set('Signal processing: FFT, windows, PSD', [
+ { q: 'Why does only a longer record give finer frequency resolution?', open: true,
+   s: 'The FFT can only separate frequencies that complete different whole numbers of cycles in the record: Δf = 1/T.',
+   e: E('Δf = f<sub>s</sub>/N = 1/T'),
+   n: 'f<sub>s</sub> = 2560 Hz, N = 2048: T = 0.8 s, Δf = 1.25 Hz. To resolve two modes 0.5 Hz apart you need T ≥ 2 s.',
+   x: 'Raising the sampling rate does not improve resolution; it only raises the maximum frequency.' },
+ { q: 'Why do windows change amplitudes, and which correction do I use?',
+   s: 'A window tapers the record ends to reduce leakage, which removes some signal; analysers correct either amplitude or energy.',
+   e: P('Hann: amplitude correction ×2.0 (use for tones and orders), energy correction ×1.63 (use for PSD and broadband levels). Rectangular is fine only for signals that are periodic in the record or fully decay inside it (hammer tests with exponential window).'),
+   x: 'Comparing a test spectrum with SOL 111 output: make sure both are peak (or both RMS) and the window correction matches the signal type.' }]);
+
+set('FRF estimation: H1, H2, coherence', [
+ { q: 'Why are there two FRF estimators?', open: true,
+   s: 'They assume noise in different places. H1 is biased low at resonances (output noise), H2 biased high at anti-resonances (input noise); the truth lies between.',
+   e: E('H1 = G<sub>xy</sub>/G<sub>xx</sub>, &nbsp; H2 = G<sub>yy</sub>/G<sub>yx</sub>, &nbsp; γ² = H1/H2'),
+   n: 'Coherence 0.9 at a peak means H1 is 10 % below H2 there (about 0.9 dB).',
+   w: 'Shaker and hammer FRFs for NTF/IPI correlation: use H1 normally, check coherence above about 0.9, and look at H2 at resonances.' }]);
+
+set('Modal testing and parameter extraction', [
+ { q: 'Why does a single mode trace a circle in the Nyquist plot?', open: true,
+   s: 'Near one resonance the mobility of a viscously damped mode is a circle in the complex plane; fitting it gives frequency, damping and modal constant.',
+   e: P('Write the modal term of mobility and separate real and imaginary parts; as frequency sweeps, they satisfy the equation of a circle whose diameter is the modal constant divided by the damping term (Ewins, ch. 4). The point sweeping fastest round the circle marks the natural frequency.'),
+   w: 'Circle fit for well-separated body modes; for close modes use multi-mode curve fitting (poly-reference methods).' }]);
+
+set('Random vibration and road input', [
+ { q: 'Why can we pass a road PSD straight through an FRF?', open: true,
+   s: 'For a linear system each frequency is independent, and power at that frequency is multiplied by |H|².',
+   e: E('S<sub>out</sub>(f) = |H(f)|² S<sub>in</sub>(f), &nbsp; σ² = ∫ S<sub>out</sub> df'),
+   n: 'Miles: f<sub>n</sub> = 100 Hz, Q = 10, W = 0.01 g²/Hz → g<sub>rms</sub> = √(π/2 × 100 × 10 × 0.01) = 3.96 g; 3σ peak ≈ 11.9 g.',
+   w: 'SOL 111 with RANDPS for pack and bracket vibration; BSR random load cases.' }]);
+
+/* ===== CAE modal ===== */
+set('FE normal modes (SOL 103) and correlation', [
+ { q: 'Why use MAC and not just compare frequencies?', open: true,
+   s: 'Two modes can sit at similar frequencies with different shapes; matching by frequency alone can pair the wrong ones.',
+   e: E('MAC = |φ<sub>A</sub>ᵀφ<sub>X</sub>|² / [(φ<sub>A</sub>ᵀφ<sub>A</sub>)(φ<sub>X</sub>ᵀφ<sub>X</sub>)]') + P('1 means identical shapes, 0 means unrelated. Usually MAC above about 0.8 to 0.9 is treated as a pair.'),
+   w: 'Test–FE correlation of body modes, and tracking modes between model versions after design changes.' }]);
+
+set('Damping in FE models', [
+ { q: 'Why do I enter GE = 2ζ?', open: true,
+   s: 'Structural damping k(1 + iη) gives the same resonant peak as viscous damping when η = 2ζ.',
+   e: E('Viscous peak = 1/(2ζ), &nbsp; structural peak = 1/η &nbsp;→&nbsp; equal if η = 2ζ'),
+   n: 'Test ζ = 2 % → GE (or PARAM,G) = 0.04.',
+   w: 'Modal damping tables (SDAMPING) take ζ, CRIT type; PARAM,G and GE take 2ζ. In transient runs, set W3 or W4 to the dominant frequency, or structural damping is ignored.',
+   x: 'Do not apply both modal damping and G to the same modes unless intended: they add.' }]);
+
+set('Modal frequency response and truncation', [
+ { q: 'Why compute modes well above the frequency range?', open: true,
+   s: 'Higher modes still add a quasi-static contribution near the top of the range; leaving them out makes the model too flexible or too stiff at the drive point.',
+   e: P('A mode far above ω contributes φφᵀ/K<sub>r</sub> (its static flexibility). Summed over all missing modes that can be large at driving points. Residual vectors (static shapes for each load) add it back cheaply.'),
+   n: 'Common rule: modes to 1.5 to 2 times the top frequency, plus residual vectors at load and response points.',
+   w: 'NTF and IPI runs to 300 Hz: modes to about 500 Hz plus residual vectors.' }]);
+
+set('Attachment stiffness, mobility and NTF', [
+ { q: 'Why is attachment stiffness checked before NTFs?', open: true,
+   s: 'A mount only isolates if the body behind it is much stiffer; a soft attachment raises force into the body and every NTF from that point.',
+   e: E('K<sub>dyn</sub>(ω) = ω² / |A(ω)| &nbsp;(A = inertance)'),
+   n: 'At 200 Hz, inertance 0.1 (m/s²)/N → K = 1257²/0.1 = 15.8 kN/mm. For a 250 N/mm mount that is a ratio of 63: fine.',
+   w: 'IPI load case at every mount and suspension attachment, before NTF and road-noise runs.' }]);
+
+set('How the solver finds modes: inverse iteration to Lanczos', [
+ { q: 'Why does Lanczos need shifts and Sturm checks?', open: true,
+   s: 'Shifts let the solver factorise near the wanted frequencies (and around zero for rigid modes); the Sturm count guarantees no mode is skipped.',
+   e: P('Factorising K − σM, the number of negative pivots equals the number of eigenvalues below σ. Comparing counts at two shifts proves how many modes lie between them.'),
+   w: 'Ask for a frequency range (V1, V2) rather than a number of modes; free-free runs need a small negative V1 to capture rigid modes.' }]);
+
+set('Component-mode synthesis and superelements (Craig–Bampton)', [
+ { q: 'Why does Craig–Bampton keep interface DOF physical?', open: true,
+   s: 'So reduced components join like ordinary elements and the static stiffness at the interface stays exact.',
+   e: E('u = [Φ<sub>ik</sub> Ψ<sub>ib</sub>; 0 I] {q; u<sub>b</sub>}') + P('Constraint modes Ψ capture every static interface shape exactly; fixed-interface modes add the dynamics.'),
+   w: 'Trimmed body or supplier seat models delivered as superelements; keep interface nodes few (RBE2/RBE3 spiders) because each adds a DOF to the reduced model.' }]);
+
+/* ===== Full-vehicle CAE and F3 ===== */
+set('Building a full-vehicle model', [
+ { q: 'Why do connections matter so much in an FV model?', open: true,
+   s: 'Joint stiffness sets body modes and attachment stiffness; missing or wrong welds can drop a mode by several hertz.',
+   e: P('A spot-weld line is a series of local springs. Missing welds turn a closed section into an open one, whose torsional stiffness can be ten times lower.'),
+   w: 'Model checks: free-free six rigid modes, mass and CG against BOM, connection checks for unconnected parts.' }]);
+set('Global stiffness and body modes', [
+ { q: 'Why are static torsion and bending stiffness used as targets?', open: true,
+   s: 'They are quick to run early and predict global modes, handling feel and squeak tendency.',
+   e: E('f ≈ (1/2π)√(K/J<sub>eff</sub>)'),
+   n: 'Doubling torsional stiffness at the same mass raises torsion mode by √2 (41 %).' }]);
+set('NVH load cases and targets', [
+ { q: 'Why set targets on transfer functions rather than on final noise?', open: true,
+   s: 'Transfer functions belong to the body, which the body team controls; forces come from other systems and arrive later.',
+   e: E('p(ω) = Σ NTF<sub>i</sub>(ω) × F<sub>i</sub>(ω)'),
+   w: 'NTF targets in dB re 20 µPa/N per attachment, IPI targets in N/mm, VTF targets at steering wheel and seat.' }]);
+set('Worked example: idle shake', [{ q: 'Why does moving a body mode a few hertz change idle vibration so much?', open: true, s: 'Near resonance the response depends strongly on frequency ratio.', n: 'With ζ = 3 %, at r = 0.95 the magnification is 8.9; at r = 0.85 it is 3.5: moving the mode up about 12 % more than halves the response.' }]);
+set('Worked example: road noise with NTFs', [{ q: 'Why add the path contributions with phase?', open: true, s: 'Paths reach the ear at the same time and add as complex pressures; they can reinforce or cancel.', n: '0.1 Pa at 0° and 0.08 Pa at 180° give 0.02 Pa (60 dB), not 0.18 Pa (79 dB).' }]);
+set('Worked example: panel contribution', [{ q: 'Why can a panel contribution be negative?', open: true, s: 'Its pressure is partly out of phase with the total, so it cancels part of the other panels.', e: E('c<sub>i</sub> = Re(p<sub>i</sub> p̄)/|p|²'), x: 'Damping a negatively contributing panel can raise the total.' }]);
+set('Worked example: test–FE correlation and updating', [{ q: 'Why scale stiffness by (f<sub>test</sub>/f<sub>FE</sub>)²?', open: true, s: 'Frequency goes with √(k/m); if mass is right, stiffness must change by the frequency ratio squared.', n: 'Test 30 Hz, FE 32 Hz: scale k by (30/32)² = 0.879.' }]);
+
+set('Signal processing for NVH tests in practice', [{ q: 'Why must aliasing be filtered before sampling?', open: true, s: 'After sampling an aliased tone is indistinguishable from a real one.', n: '900 Hz sampled at 1000 Hz appears at 100 Hz.', w: 'Front ends use fs = 2.56 × bandwidth with an analogue filter at the bandwidth.' }]);
+set('Normal modes: BIW, trimmed body and full vehicle', [{ q: 'Why do trimmed-body modes drop compared with BIW?', open: true, s: 'Trim adds a lot of mass and little stiffness, and frequency goes with √(k/m).', n: 'BIW torsion 45 Hz; adding trim that raises effective mass by 80 % gives 45/√1.8 = 34 Hz.' }]);
+set('Mount stiffness and the powertrain mount system', [{ q: 'Why must the body side be about 10 times stiffer than the mount?', open: true, s: 'Mount and body act in series; a soft body side lowers effective stiffness and reduces isolation.', e: E('Error ≈ 20 log₁₀(1 + k<sub>m</sub>/K<sub>b</sub>) dB'), n: 'Ratio 10: 0.83 dB; ratio 3: 2.5 dB.' }]);
+set('Panel stiffness, panel modes and ERP', [{ q: 'Why does ERP use only normal velocity?', open: true, s: 'Only motion normal to the surface pushes air; ERP = ½ρcΣA|v<sub>n</sub>|² treats each element as a piston.', n: '1 m² moving at 1 mm/s peak: ERP = ½ × 415 × 1 × 10⁻⁶ = 2.1 × 10⁻⁴ W → 83 dB re 1 pW.' }]);
+set('Powertrain booming across the rev range: idle, lugging, low-gear high rpm', [{ q: 'Why does boom appear at a different road speed in each gear?', open: true, s: 'The firing frequency depends only on rpm; each gear maps that rpm to a different vehicle speed.', n: 'Cavity mode 52 Hz, 4-cylinder: 1560 rpm, which is about 21 km/h in 2nd and 54 km/h in 5th for a typical gearbox.' }]);
+set('Impact harshness and boom', [{ q: 'Why does a boom keep ringing after the hit?', open: true, s: 'The impulse excites a lightly damped mode which decays at ζω.', e: E('t₋₂₀dB = ln(10)/(ζω)'), n: '38 Hz, ζ = 1.5 %: t = 2.303/(0.015 × 239) = 0.64 s.' }]);
+set('Battery cell, module and pack structure', [{ q: 'Why check the pack against the R100 7–50 Hz sweep?', open: true, s: 'A pack mode inside that band will be driven at resonance during the test; it must survive it.', w: 'Pack modal and sine-sweep response runs; random response to OEM road profiles for fatigue.' }]);
+set('NVH test methods and test quality', [{ q: 'Why does an accelerometer lower the measured frequency?', open: true, s: 'Its mass adds to the local effective mass.', e: E('f′ = f √[m<sub>e</sub>/(m<sub>e</sub> + m<sub>a</sub>)]'), n: '400 Hz mode, m<sub>e</sub> = 150 g, sensor 5 g: f′ = 393.5 Hz (−1.6 %).' }]);
+set('NVH issue finder: which analysis and which test', [{ q: 'Why start from the frequency range?', open: true, s: 'Frequency tells you which mechanism dominates and which method is valid: rigid-body and global modes (&lt; 50 Hz), panels and cavity (50 to 400 Hz), SEA above that.' }]);
+
+/* ===== Car NVH topics ===== */
+set('Engine orders and Campbell', [{ q: 'Why is the main order of a four-cylinder four-stroke engine 2?', open: true, s: 'Each cylinder fires once every two revolutions; four cylinders give two firings per revolution.', e: E('f<sub>firing</sub> = (rpm/60) × (cylinders/2)'), n: '2160 rpm: 36 × 2 = 72 Hz. A 72 Hz roof mode crosses order 2 at exactly 2160 rpm.' }]);
+set('Noise and sound levels', [{ q: 'Why do two equal sources add only 3 dB, not 6?', open: true, s: 'Uncorrelated sources add energy; only phase-locked sources add pressure.', e: E('L = 10 log₁₀(10<sup>L₁/10</sup> + 10<sup>L₂/10</sup>)'), n: '65 + 65 dB → 68.0 dB uncorrelated; 71.0 dB if perfectly in phase; −∞ if opposite.' }]);
+set('Transfer path analysis', [{ q: 'Why can fixing the biggest path make it worse?', open: true, s: 'If two large paths cancel each other, reducing one breaks the cancellation.', n: 'Paths 0.10 Pa at 0° and 0.08 Pa at 180°: total 0.02 Pa. Halving the first gives 0.05 − 0.08 = 0.03 Pa: 3.5 dB louder.' }]);
+set('Powertrain excitation and mounts', [{ q: 'Why does an inline-four shake at second order?', open: true, s: 'Because of the connecting-rod angle, piston acceleration has a second harmonic; in an inline-four the four pistons\' second-order terms add.', e: E('F₂ ≈ 4 m<sub>rec</sub> r ω² (r/l) cos 2ωt'), n: 'm<sub>rec</sub> = 0.5 kg, r = 0.045 m, r/l = 0.3, 6000 rpm: F₂ ≈ 4 × 0.5 × 0.045 × 628² × 0.3 = 10.7 kN peak.' }]);
+set('Body panels, cavity boom and treatments', [{ q: 'Why does a 2.7 m cabin boom near 64 Hz?', open: true, s: 'The first longitudinal cavity mode has half a wavelength along the cabin.', e: E('f = c/(2L) = 343/(2 × 2.7) = 63.5 Hz'), w: 'Coupled structure–cavity SOL 111; panels with modes near the cavity mode drive the boom.' }]);
+set('Road and tyre noise', [{ q: 'Why is tyre cavity noise always near 200 Hz?', open: true, s: 'The air ring inside the tyre resonates when its circumference is one wavelength.', e: E('f ≈ c/(2πR<sub>mean</sub>)'), n: 'R = 0.27 m: 343/(2π × 0.27) = 202 Hz. The mode splits into fore–aft and vertical peaks when rolling.' }]);
+set('Wind noise', [{ q: 'Why does wind noise rise so fast with speed?', open: true, s: 'Aeroacoustic sources scale with speed to a high power: monopole v⁴, dipole v⁶, quadrupole v⁸.', n: 'Dipole (mirror, pillar): 100 → 130 km/h adds 60 log₁₀(1.3) = 6.8 dB.' }]);
+set('Brake noise and vibration', [{ q: 'Why does friction make a brake squeal?', open: true, s: 'Friction couples two modes so energy flows into them each cycle: negative damping.', w: 'Complex eigenvalue analysis: modes with positive real part are unstable and likely to squeal.' }]);
+set('Sound quality', [{ q: 'Why can a quieter sound be worse?', open: true, s: 'Annoyance depends on loudness, sharpness, roughness and tonality, not only dB(A).', n: 'A 6 kHz whine 10 dB below overall level can still dominate jury ratings.' }]);
+set('Ride comfort and human vibration', [{ q: 'Why are 4 to 8 Hz the most uncomfortable vertical frequencies?', open: true, s: 'Abdominal organs and the spine resonate there, so ISO 2631 weighting is highest.', w: 'Seat and body bounce targets keep transmissibility low in that band.' }]);
+set('Intake and exhaust noise: silencers', [{ q: 'Why does a chamber give zero transmission loss at some frequencies?', open: true, s: 'At kL = nπ the reflections from both ends cancel.', e: E('TL = 10 log[1 + ¼(m − 1/m)² sin²kL]'), n: 'L = 0.3 m, gas at 250 °C (c ≈ 457 m/s): zero TL at 762 Hz, maximum at 381 Hz.' }]);
+set('High-frequency noise: statistical energy analysis', [{ q: 'Why does SEA need modal overlap above 1?', open: true, s: 'Energy averaging over a band only works when many modes overlap; then individual mode positions stop mattering.', e: E('M = (π/2) n(f) f η'), n: '0.8 mm steel panel, 1 m², η = 0.02: M = 1 near 80 Hz.' }]);
+set('NVH sources, frequency map and mode map', [{ q: 'Why plan a mode map before design?', open: true, s: 'Moving a mode late needs expensive structural changes; a map sets separation targets early.' }]);
+
+set('Quick drills', [{ q: 'Why practise with random numbers?', open: true, s: 'So you learn the method, not the answer. Use Hint first, then Solution.' }]);
+set('Multi-step problems', [{ q: 'Why chain several steps?', open: true, s: 'Real NVH problems link mount rate → frequency → transmissibility → force → NTF → noise; each step is one chapter.' }]);
+}
+
+</script>
+<script>
+/* NVH course batch 9: full "Why?" explanations for Part 1 (car mechanics), Part 3 (trends and laws) and reference pages. */
+function addBatch9() {
+const W = window.__WHY; if (!W) return;
+const E = (...l) => `<div class="eq">${l.join('<br>')}</div>`;
+const P = t => `<p>${t}</p>`;
+const set = (t, list) => { W[t] = list; };
+
+/* ===== Part 1: how a car works ===== */
+set('The car as a system', [{ q: 'Why does power demand rise so sharply with speed?', open: true,
+  s: 'Aerodynamic drag force grows with v², so the power to overcome it grows with v³.',
+  e: E('P = (½ρC<sub>d</sub>Av² + C<sub>rr</sub>mg) v'),
+  n: 'C<sub>d</sub>A = 0.6 m², m = 1500 kg, C<sub>rr</sub> = 0.01: at 100 km/h aero 7.7 kW + rolling 4.1 kW = 11.8 kW; at 130 km/h aero 17.0 kW + rolling 5.3 kW = 22.3 kW. 30 % more speed, 89 % more power.',
+  w: 'Road-load coefficients (A, B, C coast-down) feed the drive-cycle models that set powertrain loads used in NVH and durability.' }]);
+set('Internal combustion engine', [{ q: 'Why does a four-stroke engine fire each cylinder only every second revolution?', open: true,
+  s: 'Four strokes (intake, compression, power, exhaust) take two crank revolutions.',
+  e: P('Each up-or-down piston movement is half a revolution. One full cycle therefore takes 720° of crank angle, which is why engine orders come in halves: a single cylinder fires at order 0.5.'),
+  n: 'Four cylinders evenly spaced fire every 180°: firing order 2. Three cylinders: every 240°, order 1.5. Six: every 120°, order 3.',
+  w: 'Firing torque at these orders is the main idle and lugging excitation applied to the powertrain in FV models.' },
+ { q: 'Why are engines least efficient at light load?', s: 'Pumping losses across a nearly closed throttle and friction are a large share of a small power output.', n: 'Typical petrol brake efficiency is about 35 % at its best point but under 20 % at light city loads; hybrids exploit this gap.' }]);
+set('Transmission and driveline', [{ q: 'Why does a car need several gears?', open: true, s: 'An engine produces useful torque only between roughly 1000 and 6500 rpm, while wheel speed must cover 0 to over 150 km/h.',
+  e: E('rpm = v × i<sub>gear</sub> × i<sub>final</sub> × 60/(2πR)'),
+  n: 'Final drive 4.1, tyre radius 0.31 m, 100 km/h: 5th gear (0.82) gives 2900 rpm; 1st gear (3.8) would need 13 400 rpm.',
+  w: 'Gear ratios set where engine orders cross body modes in each gear (see Powertrain booming).' }]);
+set('Electric powertrain and battery', [{ q: 'Why does an EV usually have one gear?', open: true, s: 'An electric motor gives full torque from zero speed and stays efficient over a wide speed range, so one reduction ratio covers everything.',
+  e: E('T = P/ω (constant power above base speed)'),
+  n: 'A 150 kW motor with 310 N·m up to 4600 rpm, then constant power to 16 000 rpm, with a 9:1 reduction and 0.31 m tyres covers 0 to about 200 km/h.',
+  w: 'Without engine orders, motor whine (orders of pole pairs × slots) and gear whine dominate; see EV NVH and sound.' }]);
+set('Suspension and steering', [{ q: 'Why is body bounce kept near 1 to 1.5 Hz?', open: true, s: 'Low enough to isolate road inputs, high enough to keep body motion controlled, and close to the rhythm of walking that people tolerate well.',
+  e: E('f = (1/2π)√(k<sub>ride</sub>/m<sub>s</sub>), &nbsp; f ≈ 15.76/√δ<sub>mm</sub> Hz'),
+  n: 'Static sag 150 mm: 15.76/√150 = 1.29 Hz.',
+  w: 'Wheel hop (about 10 to 15 Hz) and body bounce bracket the powertrain mount mode window.' }]);
+set('Brakes', [{ q: 'Why are front brakes larger?', open: true, s: 'Braking transfers load forwards, so the front tyres can carry most of the braking force.',
+  e: E('ΔW = m a h / L'),
+  n: '1500 kg, 0.8 g, CG 0.55 m, wheelbase 2.7 m: 2400 N moves to the front, so a 60/40 static split becomes about 76/24 under braking.' }]);
+set('Tyres and wheels', [{ q: 'Why does a tyre make sideways force only when it slips?', open: true, s: 'The tread must be deflected sideways in the contact patch; that deflection appears as a slip angle, and force is proportional to it for small angles.',
+  e: E('F<sub>y</sub> ≈ C<sub>α</sub> α'),
+  n: 'C<sub>α</sub> = 60 kN/rad per tyre, α = 2° (0.035 rad): F<sub>y</sub> = 2.1 kN.',
+  w: 'Tyre stiffness and its cavity mode feed road-noise models; NVH tyre models (FTire, CDTire) add the belt modes.' }]);
+set('Body structure and crash safety', [{ q: 'Why are front rails designed to crush?', open: true, s: 'Crushing over a longer distance lowers occupant deceleration for the same impact energy.',
+  e: E('a<sub>avg</sub> = v²/(2s)'),
+  n: '56 km/h (15.6 m/s) stopped over 0.6 m: average 20 g. Over 0.3 m it would be 41 g.' }]);
+set('Electrical, electronics and software', [{ q: 'Why are cars moving to central computers?', open: true, s: 'Fewer, more powerful controllers cut wiring and let functions be updated together over the air.', w: 'Heavier central compute units need bracket mode checks and cooling; see Software-defined vehicles.' }]);
+set('HVAC and thermal management', [{ q: 'Why is a heat pump more efficient than a resistive heater?', open: true, s: 'It moves heat from outside rather than creating it, so it delivers more heat than the electricity it uses.',
+  e: E('COP = Q<sub>heat</sub>/W<sub>elec</sub> (resistive: 1)'), n: 'COP 2.5 at 0 °C: a 4 kW cabin heat demand needs 1.6 kW instead of 4 kW, adding range in winter.',
+  w: 'Compressor and fan noise matter more in EVs: they are audible at standstill and while charging.' }]);
+set('Lighting, interior and comfort systems', [{ q: 'Why do interior parts matter for NVH?', open: true, s: 'They add mass to panels, can rattle, absorb sound, and have modes felt by occupants (seat, steering wheel, IP).', n: 'An IP with a 25 Hz mode next to 26.7 Hz idle firing will shake visibly.' }]);
+set('How a car is made', [{ q: 'Why does takt time set the factory layout?', open: true, s: 'Every station must finish within one takt; slower operations are split or duplicated.',
+  e: E('Takt = available time / demand'), n: '2 shifts × 7.5 h = 54 000 s; 900 cars/day → takt 60 s.' }]);
+set('Handling: tyres, cornering and understeer', [{ q: 'Why are road cars tuned to understeer?', open: true, s: 'An understeering car is stable: if the driver does nothing it runs wide instead of spinning.',
+  e: E('δ = L/R + K a<sub>y</sub>/g, &nbsp; K = W<sub>f</sub>/C<sub>αf</sub> − W<sub>r</sub>/C<sub>αr</sub>'),
+  n: '1600 kg, 58 % front, C<sub>αf</sub> = 120 kN/rad, C<sub>αr</sub> = 130 kN/rad: K = 1.44 deg/g, characteristic speed 117 km/h.',
+  w: 'Bushing compliance (from your FV model) changes toe under load and therefore K.' }]);
+set('Aerodynamics', [{ q: 'Why is C<sub>d</sub>A more important than C<sub>d</sub> alone?', open: true, s: 'Drag force needs both the shape factor and the frontal area.',
+  n: 'Saloon C<sub>d</sub> 0.24 × 2.2 m² = 0.53 m²; SUV C<sub>d</sub> 0.28 × 2.7 m² = 0.76 m²: the SUV has 43 % more drag.' }]);
+set('Hybrid powertrain architectures', [{ q: 'Why do hybrids save most fuel in city driving?', open: true, s: 'Frequent stops give braking energy to recover, and low loads are where engines are least efficient.',
+  e: E('E<sub>stop</sub> = ½mv²'), n: '1400 kg from 40 km/h: 86 kJ per stop; 25 stops per 10 km with 65 % recovery saves about 1.6 L/100 km.' }]);
+set('Steering systems', [{ q: 'Why does the inner wheel steer more?', open: true, s: 'It runs on a smaller circle about the same turn centre.',
+  e: E('cot δ<sub>o</sub> − cot δ<sub>i</sub> = t/L'), n: 'L = 2.65 m, t = 1.55 m, R = 6 m: inner 26.9°, outer 21.4°.' }]);
+set('Fuels, combustion and exhaust after-treatment', [{ q: 'Why must petrol engines run at λ = 1?', open: true, s: 'Only near stoichiometric mixture can one catalyst both oxidise CO and HC and reduce NOx.',
+  n: 'E20 by volume: stoichiometric AFR falls from 14.7 to about 13.5, and energy per litre drops about 7 %.' }]);
+set('Battery packs, cells and BMS', [{ q: 'Why do fast-charging cars use 800 V?', open: true, s: 'For the same power, double voltage halves current, and resistive heat goes with current squared.',
+  e: E('P<sub>loss</sub> = I²R'), n: '350 kW: 875 A at 400 V or 438 A at 800 V; heat in the same cable drops by 4 times.' }]);
+set('Stress, strain, bending and buckling', [{ q: 'Why does doubling thickness cut bending stress by four?', open: true, s: 'Bending stress is M/Z and the section modulus of a rectangle is bh²/6.',
+  e: E('σ = M c / I = 6M/(bh²)'), n: 'M = 50 N·m, b = 40 mm, h = 3 mm: σ = 6 × 50/(0.04 × 0.003²) = 833 MPa; h = 6 mm: 208 MPa (Hibbeler, ch. 6).' },
+ { q: 'Why do slender parts buckle below yield?', s: 'Euler buckling load falls with length squared.', e: E('P<sub>cr</sub> = π²EI/(KL)²') }]);
+set('Fatigue and durability', [{ q: 'Why do parts crack below yield stress?', open: true, s: 'Repeated stress grows microscopic cracks a little each cycle until the remaining section fails.',
+  e: E('σ<sub>a</sub> = σ′<sub>f</sub>(2N)<sup>b</sup> (Basquin), &nbsp; D = Σ nᵢ/Nᵢ (Miner)'), n: 'With b = −0.1, a 10 % lower stress amplitude gives about 2.9 times the life.' }]);
+set('Stress transformation and Mohr\'s circle', [{ q: 'Why rotate stresses at all?', open: true, s: 'Failure happens on the worst plane; principal stresses and maximum shear tell you its value and direction.',
+  n: 'σ<sub>x</sub> = −80, σ<sub>y</sub> = 50, τ = −25 MPa: σ₁ = 54.6, σ₂ = −84.6 MPa, τ<sub>max</sub> = 69.6 MPa.' }]);
+
+/* ===== Part 3 ===== */
+set('The electric transition in numbers (world and India)', [{ q: 'Why do EV shares differ so much between countries?', open: true, s: 'Purchase incentives, fuel prices, model availability, electricity prices and charging access all differ.', w: 'More EV programmes mean NVH priorities shift from engine orders to road, wind and motor noise.' }]);
+set('Batteries and charging: sodium-ion, solid-state, megawatt charging', [{ q: 'Why does charging slow down near full?', open: true, s: 'As cells fill, their voltage rises and the risk of lithium plating grows, so the BMS reduces current.',
+  n: '80 kWh pack at 320 kW to 60 %, then tapering: 10 → 80 % takes about 11 minutes in the lab model.' }]);
+set('Software-defined vehicles, zonal E/E and cybersecurity', [{ q: 'Why do OTA updates need type-approval rules?', open: true, s: 'An update changes how an approved car behaves, so the update process itself must be controlled and secure (UN R155/R156, India AIS-189/190).' }]);
+set('Driver assistance, automated driving and Euro NCAP 2026', [{ q: 'Why does required braking rise so fast at higher speed?', open: true, s: 'Stopping distance grows with v², and system delay eats into the gap.',
+  e: E('a<sub>req</sub> = v²/[2(gap − v t<sub>d</sub>)]'), n: '60 km/h, 30 m gap, 0.3 s delay: 5.6 m/s². At 80 km/h with the same gap: 10.6 m/s², beyond tyre grip.' }]);
+set('Gigacasting and new body construction', [{ q: 'Why does a giga-press need thousands of tonnes?', open: true, s: 'Molten metal pressure acts over the whole projected area of the casting.',
+  e: E('F = p × A'), n: '60 MPa × 1.5 m² = 90 MN ≈ 9200 t-force.' }]);
+set('Simulation-led development and AI in CAE', [{ q: 'Why still run FE if AI surrogates exist?', open: true, s: 'Surrogates are reliable only inside the range of their training data; physics-based solutions are still the reference for sign-off.',
+  n: 'Full factorial with 8 variables at 3 levels: 6561 runs; a Latin hypercube of 80 runs can train a surrogate.' }]);
+set('India: ethanol blends, flex fuel and policy', [{ q: 'Why does more ethanol reduce mileage?', open: true, s: 'Ethanol has about 62 % of petrol\'s energy per kg and needs more fuel for the same air.',
+  n: 'E20: about 7 % less energy per litre; E30 about 10 %.' }]);
+set('Noise regulations: pass-by and AVAS', [{ q: 'Why does the pass-by limit depend on power-to-mass ratio?', open: true, s: 'More powerful cars accelerate harder in the test; the urban acceleration and limit categories account for that.',
+  e: E('a<sub>urban</sub> = 0.63 log₁₀(PMR) − 0.09') }]);
+set('Emissions, efficiency and safety rules', [{ q: 'Why do targets tighten in steps?', open: true, s: 'Staged targets give industry time to develop and validate technology while driving steady improvement.' }]);
+set('EV NVH and sound', [{ q: 'Why is motor whine so noticeable?', open: true, s: 'It is a pure, high tone with no engine noise to mask it.',
+  e: E('f = order × rpm/60'), n: 'Order 48 at 9000 rpm: 7.2 kHz.' }]);
+set('Industry trends shaping cars and CAE', [{ q: 'Why is simulation replacing prototypes?', open: true, s: 'Shorter programmes and expensive prototypes push sign-off into CAE; correlated models are the asset.' }]);
+
+/* ===== Reference ===== */
+set('Formula sheet', [{ q: 'How should I use the formula sheet?', open: true, s: 'Each formula links to the chapter that derives it; open the chapter to see the derivation, the lab and the conventions.' }]);
+set('Glossary', [{ q: 'Why learn terms precisely?', open: true, s: 'Test, CAE and suppliers use exact meanings: mixing up receptance and inertance, or peak and RMS, causes most misunderstandings.' }]);
 }
 
 </script>
@@ -3483,6 +3858,8 @@ if (typeof addBatch4 === 'function') addBatch4();
 if (typeof addBatch5 === 'function') addBatch5();
 if (typeof addBatch6 === 'function') addBatch6();
 if (typeof addBatch7 === 'function') addBatch7();
+if (typeof addBatch8 === 'function') addBatch8();
+if (typeof addBatch9 === 'function') addBatch9();
 /* 16 practice */
 const R = a => a[Math.floor(Math.random() * a.length)], f4 = x => (+x).toPrecision(4);
 const PROBS = [
